@@ -1,8 +1,16 @@
-# React + Vite
+# Portfolio
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+My animated personal portfolio, with a headline that tilts in 3D as you move the mouse.
 
-Currently, two official plugins are available:
+**[Live site](https://portfolio-final-amber.vercel.app)**
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Built with
+
+React 18, Vite, Tailwind CSS, GSAP
+
+## Run it locally
+
+```bash
+npm install
+npm run dev
+```
