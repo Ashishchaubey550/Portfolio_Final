@@ -18,7 +18,6 @@ function ProjectCards() {
       stagger: 0.3, // Reduced stagger to prevent overly long waits between animations
       ease: "power2.out",
       scrollTrigger: {
-        markers: true, // Debugging markers; remove in production
         trigger: ".animation_zone",
         start: "top 60%", // Adjusted to match your layout better
         end: "bottom 10%",
