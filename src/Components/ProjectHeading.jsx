@@ -3,14 +3,14 @@ import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
 function ProjectHeading() {
   useGSAP(() => {
-    gsap.from("h2", {
+    gsap.from(".work-rise", {
       y: 110,
       opacity: 0,
       duration: 0.5,
       ease: "power2.out",
       stagger: 0.2,
       scrollTrigger: {
-        trigger: "h2",
+        trigger: ".work-rise",
         start: "top 80%",
         once: true,
       },
@@ -19,16 +19,16 @@ function ProjectHeading() {
   }, []);
   return (
     <>
-    <div className=' overflow-hidden mt-[10px] md:ml-[180px] p-10 flex  gap-4'>
-      <h2 className='font-[Helvetica] text-[6vw] font-black uppercase underline text-[#666666]'>01.</h2>
-      <div className='flex flex-col leading-none '>
-        <h2 className=' font-[Helvetica] text-[6vw] font-black text-[#ABABAA]  uppercase'>The</h2>
-        <h2 className='font-[Helvetica] text-[6vw] font-black -mt-1 text-[#ABABAA]  uppercase'>Work</h2>
-      </div>
-    </div>
+    <h2 className='overflow-hidden mt-[10px] md:ml-[180px] p-10 flex gap-4 font-[Helvetica] text-[6vw] font-black uppercase'>
+      <span className='work-rise underline text-[#666666]' aria-hidden='true'>01.</span>
+      <span className='flex flex-col leading-none text-[#ABABAA]'>
+        <span className='work-rise'>The{' '}</span>
+        <span className='work-rise -mt-1'>Work</span>
+      </span>
+    </h2>
     <div className=' overflow-hidden px-10 py-10 flex justify-center md:ml-[120px] flex-col'>
-      <h2 className='font-[Helvetica] text-[2.5vw] font-semibold text-right leading-none text-[#ABABAA] '>The following is a collection of web experiences </h2>
-      <h2 className='font-[Helvetica] text-[2.5vw] text-right font-semibold text-[#ABABAA] '> that I’ve had the pleasure of building.</h2>
+      <p className='work-rise font-[Helvetica] text-[2.5vw] font-semibold text-right leading-none text-[#ABABAA] '>The following is a collection of web experiences </p>
+      <p className='work-rise font-[Helvetica] text-[2.5vw] text-right font-semibold text-[#ABABAA] '> that I’ve had the pleasure of building.</p>
     </div>
     </>
 
