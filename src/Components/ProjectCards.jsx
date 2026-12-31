@@ -1,95 +1,51 @@
-import React, { useRef, useEffect } from 'react';
+import { useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import 'remixicon/fonts/remixicon.css';
 import { useGSAP } from '@gsap/react';
+import { projects } from '../data/projects';
 
-gsap.registerPlugin(ScrollTrigger);
+gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 function ProjectCards() {
-  const imgRef1 = useRef(null);
-  const imgRef2 = useRef(null);
-  useEffect(() => {
-    gsap.from(".animation_zone", {
-      y:-100,
-      opacity: 0,
-      duration: 0.5, // Reduced duration for smoother transitions
-      delay: 0.3, // Slight delay before the entire animation starts
-      stagger: 0.3, // Reduced stagger to prevent overly long waits between animations
-      ease: "power2.out",
-      scrollTrigger: {
-        trigger: ".animation_zone",
-        start: "top 60%", // Adjusted to match your layout better
-        end: "bottom 10%",
-        toggleActions: "play pause resume reset",
-      },
+  const gridRef = useRef(null);
+
+  useGSAP(() => {
+    gsap.utils.toArray('.project-card').forEach((card) => {
+      gsap.from(card, {
+        y: 80,
+        opacity: 0,
+        duration: 0.6,
+        ease: 'power2.out',
+        scrollTrigger: { trigger: card, start: 'top 85%', once: true },
+      });
     });
-  }, []); 
-  useEffect(() => {
-    const imgElement1 = imgRef1.current;
-    const imgElement2 = imgRef2.current;
-
-    const hoverIn = (imgElement) => {
-      gsap.to(imgElement, { scale: 1.03, duration: 0.3, ease: "power1.inOut", filter: "grayscale(0%)" });
-    };
-
-    const hoverOut = (imgElement) => {
-      gsap.to(imgElement, { scale: 1, duration: 0.3, ease: "power1.inOut", filter: "grayscale(100%)" });
-    };
-
-    imgElement1.addEventListener('mouseenter', () => hoverIn(imgElement1));
-    imgElement1.addEventListener('mouseleave', () => hoverOut(imgElement1));
-    imgElement2.addEventListener('mouseenter', () => hoverIn(imgElement2));
-    imgElement2.addEventListener('mouseleave', () => hoverOut(imgElement2));
-
-    return () => {
-      imgElement1.removeEventListener('mouseenter', () => hoverIn(imgElement1));
-      imgElement1.removeEventListener('mouseleave', () => hoverOut(imgElement1));
-      imgElement2.removeEventListener('mouseenter', () => hoverIn(imgElement2));
-      imgElement2.removeEventListener('mouseleave', () => hoverOut(imgElement2));
-    };
-  }, []);
+  }, { scope: gridRef });
 
   return (
-    <div className='overflow-hidden h-auto flex justify-center items-center gap-[150px]'>
-      <div className='animation_zone px-10 py-8 w-fit'>
-        <div ref={imgRef1} id='project_img' className='w-fit'>
-          <img
-            src="https://images.unsplash.com/photo-1729205940313-ec6f3ccbbc63?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxmZWF0dXJlZC1waG90b3MtZmVlZHw1fHx8ZW58MHx8fHx8"
-            className='h-[300px] w-[500px] object-cover grayscale'
-            alt="Nike Studio:NYC"
-          />
+    <div ref={gridRef} className='mx-auto grid max-w-[1200px] grid-cols-1 gap-16 pb-16 md:grid-cols-2 md:gap-x-[100px] md:px-10'>
+      {projects.map((project, index) => (
+        <div key={project.title} className={`project-card ${index % 2 ? 'md:mt-[120px]' : ''}`}>
+          <a href={project.link} target='_blank' rel='noreferrer' className='group block text-[#AAAAAA] hover:text-[#F5F5F5]'>
+            <div className='overflow-hidden'>
+              <img
+                src={project.image}
+                alt={`${project.title} homepage`}
+                loading='lazy'
+                width='1280'
+                height='800'
+                className='h-auto w-full object-cover grayscale transition duration-300 group-hover:scale-[1.03] group-hover:grayscale-0 group-focus-visible:grayscale-0'
+              />
+            </div>
+            <h3 className='mt-4 font-[Helvetica] text-3xl font-semibold'>{project.title}</h3>
+            <p className='mt-2 font-[Helvetica] text-base'>{project.description}</p>
+            <p className='mt-3 flex gap-2 font-[Helvetica] text-lg font-semibold'>
+              {project.linkText}
+              <span className='ri-arrow-right-line' aria-hidden='true'></span>
+            </p>
+          </a>
         </div>
-        <div className='text-[#AAAAAA] w-[500px]'>
-          <h3 className='font-[Helvetica] font-semibold text-[2.5vw]'>Nike Studio:NYC</h3>
-          <h3 className='font-[Helvetica] font-semibold text-[1vw]'>
-            An interactive web experience that serves as a virtual venue for the Nike community to connect and co-create with athletes, creatives, and more.
-          </h3>
-        </div>
-        <div className='text-[#AAAAAA] flex gap-2'>
-          <a className='font-[Helvetica] font-semibold text-[1.3vw]'>Learn more</a>
-          <i className="font-[Helvetica] font-semibold text-[1.3vw] ri-arrow-right-line"></i>
-        </div>
-      </div>
-      <div className='animation_zone w-fit p-2 mt-[150px]'>
-        <div ref={imgRef2} id='project_img' className='w-fit'>
-          <img
-            src="https://images.unsplash.com/photo-1729205940313-ec6f3ccbbc63?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxmZWF0dXJlZC1waG90b3MtZmVlZHw1fHx8ZW58MHx8fHx8"
-            className='h-[300px] w-[500px] object-cover grayscale'
-            alt="Nike Studio:NYC"
-          />
-        </div>
-        <div className='text-[#AAAAAA] w-[500px]'>
-          <h3 className='font-[Helvetica] font-semibold text-[2.5vw]'>Nike Studio:NYC</h3>
-          <h3 className='font-[Helvetica] font-semibold text-[1vw]'>
-            An interactive web experience that serves as a virtual venue for the Nike community to connect and co-create with athletes, creatives, and more.
-          </h3>
-        </div>
-        <div className='text-[#AAAAAA] flex gap-2'>
-          <a className='font-[Helvetica] font-semibold text-[1.3vw]'>Learn more</a>
-          <i className="font-[Helvetica] font-semibold text-[1.3vw] ri-arrow-right-line"></i>
-        </div>
-      </div>
+      ))}
     </div>
   );
 }

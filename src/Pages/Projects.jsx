@@ -7,7 +7,6 @@ function Projects() {
     <div  className=' h-auto w-full bg-[#1D1D1C] p-7'>
         <ProjectHeading/>
         <ProjectCards/>
-        <ProjectCards/>
   </div>
   )
 }
