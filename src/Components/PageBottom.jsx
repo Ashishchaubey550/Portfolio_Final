@@ -15,10 +15,10 @@ function PageBottom() {
     })
   })
   return (
-    <div className= ' overflow-hidden py-[20px] px-[80px]  font-[Helvetica] justify-between flex  text-[#AAABAB] rounded-[50px] absolute bottom-10 w-[96%] ml-[-110px] uppercase'>
-      <h1>Based in Raipur,Chhattisgarh</h1>
+    <div className= ' overflow-hidden py-[20px] lg:px-[80px] font-[Helvetica] flex flex-col items-center gap-2 text-sm lg:text-base lg:flex-row lg:items-stretch lg:justify-between lg:gap-0 text-[#AAABAB] rounded-[50px] absolute bottom-4 lg:bottom-10 max-lg:landscape:flex-row max-lg:landscape:justify-center max-lg:landscape:gap-6 max-lg:landscape:bottom-0 max-lg:inset-x-0 lg:w-[96%] lg:ml-[-110px] uppercase'>
+      <h1>Based in Raipur, Chhattisgarh</h1>
       <div className='flex gap-3'>
-      <i class="ri-global-line"></i>
+      <i className="ri-global-line"></i>
       <h1>WoRking Worldwide</h1>
       </div>
       <div className='animate flex gap-3 justify-center items-center '>

@@ -25,8 +25,8 @@ function Page1() {
 
 
   return (
-    <div onMouseMove={(e)=>{mouseMoving(e)}} className=' relative h-screen w-full bg-[#f6f4f4] py-3 px-7'>
-      <div id='page-in' className=' relative h-full p-28 w-full shadow-md shadow-gray-300 rounded-[50px] bg-[#1D1D1C]'>
+    <div onMouseMove={(e)=>{mouseMoving(e)}} className=' relative h-screen supports-[height:100svh]:h-[100svh] w-full bg-[#f6f4f4] py-3 px-3 lg:px-7'>
+      <div id='page-in' className=' relative h-full max-lg:flex max-lg:items-center px-5 lg:p-28 w-full shadow-md shadow-gray-300 rounded-[32px] lg:rounded-[50px] bg-[#1D1D1C]'>
         <TiltText tiltRef={tiltRef} />
         <PageBottom/>
       </div>
