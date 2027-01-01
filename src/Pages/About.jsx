@@ -18,8 +18,8 @@ function About() {
             <p>{s.text}</p>
             <div className='service-shots'>
               {s.made.map((id) => {
-                const p = projects.find((x) => x.id === id);
-                return <img key={id} src={p.image} alt={p.title} loading='lazy' width='1280' height='800' />;
+                const p = projects[id];
+                return <img key={id} src={p.cover} alt={p.title} loading='lazy' width='1280' height='800' />;
               })}
             </div>
           </li>
