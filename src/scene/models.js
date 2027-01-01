@@ -1,35 +1,136 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
-export const COLOURS = { silver: '#E8EAEF', blue: '#1313B0', coral: '#FF5A36', white: '#FFFFFF' };
-export const W = 3.2;
-export const D = 2;
-export const H = 0.16;
+// The hardware was modelled in Blender (tools/hardware) and named by material, so the finishes are set here.
+const CORAL = '#FF5A36';
+const BLUE = '#1313B0';
+const metal = (color, roughness, metalness = 1) => ({ color, roughness, metalness });
+const FINISH = {
+  alu: metal('#C9CBD2', 0.34),
+  steel: metal('#D2D4DA', 0.2),
+  cast: metal('#7E8189', 0.5),
+  coral: metal('#FF4A22', 0.36, 0.55),
+  gold: metal('#E0A84A', 0.28),
+  copper: metal('#D08250', 0.32),
+  platter: metal('#E6E8EE', 0.09),
+  platter2: metal('#AEB1BA', 0.2),
+  black: metal('#0E0E12', 0.48, 0),
+  choke: metal('#2A2C33', 0.5, 0.3),
+  white: metal('#E4E6EC', 0.45, 0),
+  tan: metal('#A98558', 0.5, 0),
+  pcb: metal('#FFFFFF', 0.36, 0),
+  pcbdark: metal('#0A0A3C', 0.35, 0),
+  glass: metal('#04040A', 0.06, 0),
+  lens: metal('#1A1A3A', 0.05, 0.4),
+};
+const SCREEN_W = 2.98;
+const SCREEN_H = SCREEN_W * 0.625;
+const GLASS = 0.0476;
 
-// Blue picks up a lot of white from the lights, so it starts darker to match the words on the page
-const paint = (colour, roughness = 0.38) => new THREE.MeshStandardMaterial(colour === COLOURS.blue
-  ? { color: '#0505A4', roughness: 0.5, metalness: 0, envMapIntensity: 0.45 }
-  : { color: colour, roughness, metalness: 0 });
-
-function block(w, h, d, material, x, y, z, radius = 0.03) {
-  const mesh = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(radius, h / 2.01, w / 2.01, d / 2.01)), material);
-  mesh.position.set(x, y + h / 2, z);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  return mesh;
+// A photo studio for the metal to reflect: soft boxes against a grey room
+export function studioLight(renderer) {
+  const room = new THREE.Scene();
+  const wall = new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.MeshBasicMaterial({ side: THREE.BackSide, color: new THREE.Color(0.34, 0.36, 0.42) }));
+  room.add(wall);
+  const box = (x, y, z, w, h, power) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, color: new THREE.Color(power, power, power * 1.02) }));
+    m.position.set(x, y, z);
+    m.lookAt(0, 0, 0);
+    room.add(m);
+  };
+  box(-5, 12, 3, 9, 7, 5.5);
+  box(9, 7, -6, 3, 12, 4);
+  box(-13, 3, 2, 3, 11, 3.2);
+  box(4, 6, 13, 12, 1.6, 2.6);
+  box(0, 9, -12, 16, 2.5, 3);
+  box(0, -12, 0, 24, 24, 0.12);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const target = pmrem.fromScene(room, 0.015);
+  pmrem.dispose();
+  room.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+  return target;
 }
 
-// A screen that is duotone until it faces the visitor, with rounded corners
-function screen(texture, w = W - 0.06, h = D - 0.06, radius = 0.06) {
+export async function loadHardware() {
+  const models = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const pictures = new THREE.TextureLoader();
+  const model = (name) => models.loadAsync(`/hardware/${name}.glb`).then((g) => g.scene);
+  const picture = (name, colour) => pictures.loadAsync(`/hardware/${name}.webp`).then((t) => {
+    t.flipY = false;
+    t.anisotropy = 8;
+    if (colour) t.colorSpace = THREE.SRGBColorSpace;
+    else t.channel = 1;
+    return t;
+  });
+  const image = async (name) => {
+    const img = new Image();
+    img.src = `/hardware/${name}.webp`;
+    await img.decode();
+    return img;
+  };
+  const [board, drive, devices, pcb, aoBoard, aoDrive, aoPlatter, aoArm, site, sketch] = await Promise.all([
+    model('board'), model('drive'), model('devices'), picture('pcb', true),
+    picture('ao-board'), picture('ao-drive'), picture('ao-platter'), picture('ao-arm'),
+    image('site'), image('sketch'), document.fonts.load('650 100px "Archivo Variable"'),
+  ]);
+  return { board, drive, devices, pcb, ao: { board: aoBoard, drive: aoDrive, platter: aoPlatter, arm: aoArm }, site, sketch };
+}
+
+// Gives a modelled part its finishes and its baked shadows
+function finish(part, { ao, pcb, aoPower = 1 }) {
+  const made = {};
+  part.traverse((o) => {
+    if (!o.isMesh) return;
+    const { name } = o.material;
+    if (!made[name]) {
+      const m = name === 'glass'
+        ? new THREE.MeshPhysicalMaterial({ ...FINISH.glass, specularIntensity: 0.25 })
+        : new THREE.MeshStandardMaterial(FINISH[name] ?? FINISH.black);
+      if (name === 'pcb') m.map = pcb;
+      if (ao) { m.aoMap = ao; m.aoMapIntensity = aoPower; }
+      made[name] = m;
+    }
+    o.material = made[name];
+    o.castShadow = name !== 'glass';
+    o.receiveShadow = true;
+  });
+  return part;
+}
+
+// What the pointer can take hold of: simpler than the part itself, and never drawn
+function handle(h) {
+  const box = new THREE.Mesh(new THREE.BoxGeometry(3.2, h, 2.04));
+  box.visible = false;
+  return box;
+}
+
+// Turns a part about a point of its own
+function pivot(part, x, z) {
+  const group = new THREE.Group();
+  group.position.set(x, 0, z);
+  const inner = new THREE.Group();
+  inner.position.set(-x, 0, -z);
+  inner.add(part);
+  group.add(inner);
+  return group;
+}
+
+// Parts seen edge-on just behind a screen can leak through as hairlines, so screens sit slightly forward in depth
+const FRONT = { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -30000 };
+
+// A lit display with rounded corners. "ink" shows it in blue and white until it faces the visitor.
+function display(texture, w, h, radius) {
   return new THREE.Mesh(
     new THREE.PlaneGeometry(w, h),
     new THREE.ShaderMaterial({
+      ...FRONT,
       uniforms: {
         map: { value: texture },
         size: { value: new THREE.Vector3(w, h, radius) },
-        colour: { value: 0 },
-        reveal: { value: 0 },
-        ink: { value: new THREE.Color().setStyle(COLOURS.blue, THREE.LinearSRGBColorSpace) },
+        colour: { value: 1 },
+        reveal: { value: 1 },
+        ink: { value: new THREE.Color().setStyle(BLUE, THREE.LinearSRGBColorSpace) },
       },
       vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: `varying vec2 v;uniform sampler2D map;uniform vec3 size;uniform float colour,reveal;uniform vec3 ink;
@@ -44,155 +145,226 @@ void main(){
   );
 }
 
-export function buildPhone(texture) {
+// Glass over a display: adds the studio's reflections and nothing else
+function shine(w, h, r) {
+  const edge = new THREE.Shape();
+  edge.absarc(w / 2 - r, h / 2 - r, r, 0, Math.PI / 2);
+  edge.absarc(r - w / 2, h / 2 - r, r, Math.PI / 2, Math.PI);
+  edge.absarc(r - w / 2, r - h / 2, r, Math.PI, Math.PI * 1.5);
+  edge.absarc(w / 2 - r, r - h / 2, r, Math.PI * 1.5, Math.PI * 2);
+  return new THREE.Mesh(new THREE.ShapeGeometry(edge, 16), new THREE.MeshStandardMaterial({ ...FRONT, color: '#000000', roughness: 0.07, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }));
+}
+
+export function buildPhone(hardware, texture) {
   const group = new THREE.Group();
-  const body = new THREE.Mesh(new RoundedBoxGeometry(0.66, 1.38, 0.08, 6, 0.039), paint(COLOURS.white, 0.3));
-  body.castShadow = true;
-  const face = screen(texture, 0.6, 1.299, 0.07);
-  face.position.z = 0.042;
-  face.material.uniforms.colour.value = 1;
-  face.material.uniforms.reveal.value = 1;
-  group.add(body, face);
+  const part = finish(hardware.devices.getObjectByName('phone'), {});
+  // Modelled lying down; stands up here
+  const upright = new THREE.Group();
+  upright.rotation.x = Math.PI / 2;
+  upright.add(part);
+  const face = display(texture, 0.612, 1.325, 0.09);
+  face.position.z = 0.0424;
+  const glass = shine(0.65, 1.37, 0.107);
+  glass.position.z = 0.0436;
+  group.add(upright, face, glass);
   return { group };
 }
 
-export function buildPage(front, back) {
-  const white = paint(COLOURS.white);
-  const blue = paint(COLOURS.blue);
-  const coral = paint(COLOURS.coral);
+export function buildPage(hardware, front, back) {
   const layer = new THREE.Group();
-  const body = new THREE.Mesh(new RoundedBoxGeometry(W, H, D, 5, 0.075), white);
-  body.castShadow = true;
-  body.receiveShadow = true;
+  layer.add(finish(hardware.devices.getObjectByName('devices'), {}));
+  const body = handle(0.09);
   layer.add(body);
 
-  // The little website standing on top: menu, heading, text, button, picture
-  const parts = new THREE.Group();
-  parts.position.y = H / 2;
-  const pieces = [
-    block(0.3, 0.07, 0.1, blue, -1.28, 0, -0.8),
-    block(0.2, 0.04, 0.06, blue, 0.72, 0, -0.8), block(0.2, 0.04, 0.06, blue, 1.02, 0, -0.8), block(0.2, 0.04, 0.06, blue, 1.32, 0, -0.8),
-    block(1.25, 0.15, 0.19, blue, -0.8, 0, -0.33, 0.04), block(0.92, 0.15, 0.19, blue, -0.965, 0, -0.07, 0.04),
-    block(1.1, 0.035, 0.05, blue, -0.875, 0, 0.18), block(0.85, 0.035, 0.05, blue, -1, 0, 0.3),
-    block(0.62, 0.17, 0.24, coral, -1.115, 0, 0.62, 0.085),
-    block(1.3, 0.1, 1.3, blue, 0.78, 0, 0.1, 0.05),
-  ];
-  const sun = new THREE.Mesh(new THREE.SphereGeometry(0.3, 48, 32), coral);
-  sun.position.set(0.95, 0.38, -0.12);
-  sun.castShadow = true;
-  pieces.push(sun, block(0.42, 0.3, 0.42, white, 0.5, 0.1, 0.38, 0.06));
-  pieces.forEach((p) => { p.userData.y = p.position.y; parts.add(p); });
-  pieces[4].userData.heading = true;
-  pieces[5].userData.heading = true;
-
-  // The visitor's business name takes the place of the heading
-  const sign = document.createElement('canvas');
-  sign.width = 1024;
-  sign.height = 384;
-  const signTexture = new THREE.CanvasTexture(sign);
-  signTexture.colorSpace = THREE.SRGBColorSpace;
-  signTexture.anisotropy = 8;
-  const label = new THREE.Mesh(new THREE.PlaneGeometry(1.36, 0.51), new THREE.MeshBasicMaterial({ map: signTexture, transparent: true }));
-  label.rotation.x = -Math.PI / 2;
-  label.position.set(-0.75, 0.006, -0.22);
-  label.visible = false;
-  parts.add(label);
+  // The sample website, with the visitor's own name once they have typed it
+  const canvas = document.createElement('canvas');
+  canvas.width = 1600;
+  canvas.height = 1000;
+  const ctx = canvas.getContext('2d');
+  const site = new THREE.CanvasTexture(canvas);
+  site.colorSpace = THREE.NoColorSpace;
+  site.anisotropy = 8;
   const write = (name) => {
-    label.visible = name !== '';
-    const ctx = sign.getContext('2d');
-    ctx.clearRect(0, 0, 1024, 384);
-    ctx.fillStyle = COLOURS.blue;
-    ctx.textBaseline = 'middle';
-    const words = name.split(/\s+/);
-    // Two lines where that lets the words be bigger
-    const options = [[name]];
-    for (let i = 1; i < words.length; i += 1) options.push([words.slice(0, i).join(' '), words.slice(i).join(' ')]);
+    ctx.drawImage(hardware.site, 0, 0);
+    ctx.fillStyle = BLUE;
+    ctx.textBaseline = 'alphabetic';
+    const font = (px) => { ctx.font = `640 ${px}px "Archivo Variable", Arial, sans-serif`; ctx.letterSpacing = `${-0.045 * px}px`; };
+    const words = (name || 'Made by hand, sent to your door').split(/\s+/);
+    // One, two or three lines: whichever lets the words be biggest
+    const options = [];
+    const split = (rest, lines) => {
+      options.push([...lines, rest.join(' ')]);
+      if (lines.length < 2) for (let i = 1; i < rest.length; i += 1) split(rest.slice(i), [...lines, rest.slice(0, i).join(' ')]);
+    };
+    split(words, []);
+    font(100);
     const best = options.map((lines) => {
-      ctx.font = '650 100px "Archivo Variable", Arial, sans-serif';
       const widest = Math.max(...lines.map((l) => ctx.measureText(l).width), 1);
-      return { lines, px: Math.min(190, (1000 / widest) * 100, 350 / lines.length) };
+      return { lines, px: Math.min(132, (690 / widest) * 100, 275 / lines.length / 0.98) };
     }).sort((a, b) => b.px - a.px)[0];
-    ctx.font = `650 ${best.px}px "Archivo Variable", Arial, sans-serif`;
-    best.lines.forEach((l, i) => ctx.fillText(l, 6, 192 + (i - (best.lines.length - 1) / 2) * best.px));
-    signTexture.needsUpdate = true;
+    font(best.px);
+    const top = 396 - (best.lines.length - 1) * best.px * 0.98;
+    best.lines.forEach((l, i) => ctx.fillText(l, 66, top + i * best.px * 0.98));
+    font(30);
+    ctx.letterSpacing = '-0.6px';
+    ctx.fillText('Your shop', 70, 79, 250);
+    ctx.font = '500 28px "Archivo Variable", Arial, sans-serif';
+    ctx.letterSpacing = '0px';
+    ctx.fillStyle = '#3D3D63';
+    const about = name ? ['Your own website, open day and night', 'for your customers.'] : ['Small-batch pottery, thrown, glazed', 'and fired in our own studio.'];
+    about.forEach((l, i) => ctx.fillText(l, 72, 460 + i * 40));
+    site.needsUpdate = true;
   };
-  layer.add(parts);
+  write('');
 
-  const top = screen(front);
-  top.rotation.x = -Math.PI / 2;
-  top.position.y = H / 2 + 0.004;
-  const bottom = screen(back);
-  bottom.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, -1, 0)));
-  bottom.position.y = -H / 2 - 0.004;
-  layer.add(top, bottom);
-  return { layer, body, parts, pieces, write, button: pieces[8], sun, screens: [top.material, bottom.material], dispose: () => signTexture.dispose() };
+  const paper = new THREE.Texture(hardware.sketch);
+  paper.colorSpace = THREE.NoColorSpace;
+  paper.anisotropy = 8;
+  paper.needsUpdate = true;
+
+  const lay = (mesh, height) => {
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.y = height;
+    layer.add(mesh);
+    return mesh;
+  };
+  // From the glass up: the sketch, the website that wipes over it, then the real projects
+  const sketch = lay(display(paper, SCREEN_W, SCREEN_H, 0.07), GLASS + 0.001);
+  const design = lay(display(site, SCREEN_W, SCREEN_H, 0.07), GLASS + 0.004);
+  const top = lay(display(front, SCREEN_W, SCREEN_H, 0.07), GLASS + 0.007);
+  lay(shine(3.14, 1.98, 0.125), GLASS + 0.011);
+
+  const under = new THREE.Group();
+  under.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, -1, 0)));
+  const bottom = display(back, SCREEN_W, SCREEN_H, 0.07);
+  bottom.position.z = GLASS + 0.003;
+  const glass = shine(3.14, 1.98, 0.125);
+  glass.position.z = GLASS + 0.005;
+  under.add(bottom, glass);
+  layer.add(under);
+
+  // A ripple where the button is pressed
+  const ring = lay(new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 48), new THREE.MeshBasicMaterial({ ...FRONT, color: CORAL, transparent: true, toneMapped: false })), GLASS + 0.009);
+  ring.position.x = (200 / 1600 - 0.5) * SCREEN_W;
+  ring.position.z = (588 / 1000 - 0.5) * SCREEN_H;
+  ring.visible = false;
+  return {
+    layer,
+    body,
+    write,
+    // The website, drawn over the sketch as far as "amount". Hidden screens are not drawn at all.
+    show: (amount, projects) => {
+      design.material.uniforms.reveal.value = amount;
+      design.visible = amount > 0 && projects < 1;
+      sketch.visible = amount < 1 && projects < 1;
+      top.visible = projects > 0;
+      bottom.visible = projects > 0;
+    },
+    ring,
+    button: ring.position,
+    screens: [top.material, bottom.material],
+    dispose: () => { site.dispose(); paper.dispose(); },
+  };
 }
 
-export function buildServer() {
-  const blue = paint(COLOURS.blue);
+export function buildServer(hardware) {
   const layer = new THREE.Group();
-  const body = new THREE.Mesh(new RoundedBoxGeometry(W, H, D, 5, 0.075), blue);
-  body.castShadow = true;
-  body.receiveShadow = true;
+  layer.add(finish(hardware.board, { ao: hardware.ao.board, pcb: hardware.pcb, aoPower: 0.9 }));
+  const body = handle(0.3);
+  body.position.y = 0.12;
   layer.add(body);
-  const lights = [];
-  for (let row = 0; row < 4; row += 1) {
-    layer.add(block(2.72, 0.16, 0.34, blue, 0, H / 2, -0.66 + row * 0.44, 0.05));
-    for (let i = 0; i < 3; i += 1) {
-      const light = new THREE.Mesh(new THREE.SphereGeometry(0.036, 20, 14), new THREE.MeshBasicMaterial({ color: i ? COLOURS.white : COLOURS.coral }));
-      light.position.set(1.02 + i * 0.13, H / 2 + 0.16, -0.66 + row * 0.44);
-      lights.push(light);
-      layer.add(light);
-    }
-    layer.add(block(1.5, 0.012, 0.03, paint(COLOURS.white), -0.42, H / 2 + 0.16, -0.66 + row * 0.44, 0.005));
-  }
+  const lights = [0, 1, 2, 3].map((i) => {
+    const light = new THREE.Mesh(new THREE.SphereGeometry(0.02, 16, 10), new THREE.MeshBasicMaterial({ color: i % 2 ? '#FFFFFF' : CORAL, toneMapped: false }));
+    light.position.set(1.5, 0.035, -0.5 + i * 0.07);
+    layer.add(light);
+    return light;
+  });
   return { layer, body, lights };
 }
 
-export function buildDatabase() {
-  const coral = paint(COLOURS.coral);
+const HUB = { x: -0.5, z: 0 };
+const PIVOT = { x: 0.93, z: 0.52 };
+const ARM = 1.33;
+const REACH = Math.hypot(PIVOT.x - HUB.x, PIVOT.z - HUB.z);
+const REST = Math.atan2(PIVOT.z - HUB.z, PIVOT.x - HUB.x);
+
+export function buildDatabase(hardware) {
   const layer = new THREE.Group();
-  const body = new THREE.Mesh(new RoundedBoxGeometry(W, H, D, 5, 0.075), coral);
-  body.castShadow = true;
-  body.receiveShadow = true;
+  const shared = { pcb: hardware.pcb };
+  const disk = hardware.drive.getObjectByName('platter');
+  const reader = hardware.drive.getObjectByName('arm');
+  const spin = pivot(finish(disk, { ...shared, ao: hardware.ao.platter, aoPower: 0.7 }), HUB.x, HUB.z);
+  const arm = pivot(finish(reader, { ...shared, ao: hardware.ao.arm }), PIVOT.x, PIVOT.z);
+  layer.add(finish(hardware.drive, { ...shared, ao: hardware.ao.drive }), spin, arm);
+  const body = handle(0.28);
+  body.position.y = 0.04;
   layer.add(body);
-  const cols = 15;
-  const rows = 9;
-  const pegs = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.066, 0.066, 1, 24), paint(COLOURS.white), cols * rows);
-  pegs.castShadow = true;
-  pegs.receiveShadow = true;
-  layer.add(pegs);
-  const total = cols * rows;
-  const white = new THREE.Color(COLOURS.white);
-  const saved = new THREE.Color(COLOURS.coral);
-  const savedAt = new Array(total).fill(-1);
-  const place = (i) => ({ x: ((i % cols) / (cols - 1) - 0.5) * 2.75, z: (Math.floor(i / cols) / (rows - 1) - 0.5) * 1.6 });
-  for (let i = 0; i < total; i += 1) pegs.setColorAt(i, white);
 
-  // Each peg is one record. New orders turn theirs coral and it stays that way.
-  const free = () => {
-    const open = savedAt.map((t, i) => (t < 0 ? i : -1)).filter((i) => i >= 0);
-    return open.length ? open[Math.floor(Math.random() * open.length)] : Math.floor(Math.random() * total);
-  };
-  const save = (i, time) => {
-    savedAt[i] = time;
-    pegs.setColorAt(i, saved);
-    pegs.instanceColor.needsUpdate = true;
-  };
+  // Every saved order leaves a mark on the disk
+  const most = 90;
+  const marks = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.1, 0.014), new THREE.MeshBasicMaterial({ color: CORAL, toneMapped: false }), most);
+  marks.count = 0;
+  marks.frustumCulled = false;
+  marks.position.y = 0.0872;
+  spin.add(marks);
+  const flat = new THREE.Object3D();
+  flat.rotation.order = 'YXZ';
 
-  const matrix = new THREE.Matrix4();
-  // "tall" raises the wave while the database has the stage
-  const wave = (time, tall = 0) => {
-    for (let i = 0; i < total; i += 1) {
-      const { x, z } = place(i);
-      const since = savedAt[i] < 0 ? 9 : time - savedAt[i];
-      const jump = since < 1.4 ? Math.sin(Math.min(1, since * 3) * Math.PI * 0.5) * Math.exp(-since * 2.2) * 0.5 : 0;
-      const h = 0.11 + (0.1 + tall * 0.08) * (1 + Math.sin(x * 2.1 + z * 1.6 - time * 1.7)) + jump + (savedAt[i] < 0 ? 0 : 0.07);
-      matrix.makeScale(1, h, 1).setPosition(x, H / 2 + h / 2, z);
-      pegs.setMatrixAt(i, matrix);
-    }
-    pegs.instanceMatrix.needsUpdate = true;
+  // The angle that puts the head over a radius of the disk
+  const angleFor = (r) => -REST + Math.acos((REACH ** 2 + ARM ** 2 - r ** 2) / (2 * REACH * ARM));
+  const headAt = (r) => {
+    const a = angleFor(r);
+    return { x: PIVOT.x - ARM * Math.cos(a), z: PIVOT.z + ARM * Math.sin(a) };
   };
-  wave(0);
-  return { layer, body, wave, place, free, save };
+  let radius = 0.8;
+  let total = 0;
+  arm.rotation.y = angleFor(radius);
+
+  return {
+    layer,
+    body,
+    headAt,
+    free: () => 0.34 + Math.random() * 0.44,
+    save: (r) => {
+      const { x, z } = headAt(r);
+      const a = Math.atan2(-(z - HUB.z), x - HUB.x) - spin.rotation.y;
+      flat.position.set(Math.cos(a) * r, 0, -Math.sin(a) * r);
+      flat.rotation.set(-Math.PI / 2, a + Math.PI / 2, 0);
+      flat.updateMatrix();
+      marks.setMatrixAt(total % most, flat.matrix);
+      total += 1;
+      marks.count = Math.min(total, most);
+      marks.instanceMatrix.needsUpdate = true;
+    },
+    // The disk turns; the arm swings to where the next order will be written
+    run: (time, dt, wanted) => {
+      spin.rotation.y = (spin.rotation.y + dt * 1.5) % (Math.PI * 2);
+      const idle = 0.58 + 0.2 * Math.sin(time * 0.9) * Math.sin(time * 0.37);
+      radius = THREE.MathUtils.damp(radius, wanted ?? idle, wanted ? 9 : 2.5, dt);
+      arm.rotation.y = angleFor(radius);
+    },
+  };
+}
+
+// An order on its way: a bead of light that lights the metal round it
+export function buildOrder() {
+  const mesh = new THREE.Group();
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.042, 24, 16), new THREE.MeshBasicMaterial({ color: '#FF7A58', toneMapped: false }));
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  const glow = ctx.createRadialGradient(32, 32, 2, 32, 32, 32);
+  glow.addColorStop(0, 'rgba(255,90,54,.75)');
+  glow.addColorStop(0.35, 'rgba(255,90,54,.28)');
+  glow.addColorStop(1, 'rgba(255,90,54,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 64, 64);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthWrite: false, toneMapped: false }));
+  halo.scale.setScalar(0.42);
+  mesh.add(core, halo);
+  mesh.visible = false;
+  return mesh;
 }
