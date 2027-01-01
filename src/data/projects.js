@@ -22,11 +22,13 @@ const frames = (id, count) => Array.from({ length: count }, (_, i) => `/seq/${id
 
 // "screens" play in order on the 3D screen as the visitor scrolls through the project.
 // "blend" fades from one to the next; recorded frames just follow each other.
+// "hold" is how many screens of scrolling the project stays for.
 // "phone" is the same site on a phone.
 // "cover" shows when 3D is off. A project without a link is shown without one.
 export const projects = [
   {
     id: 'erp',
+    hold: 1.2,
     title: 'Kripon ERP',
     description: 'Runs a factory’s purchase, store, dispatch, invoices and GST reports, for many companies from one system.',
     tools: 'Next.js, Node.js, PostgreSQL',
@@ -37,6 +39,7 @@ export const projects = [
   },
   {
     id: 'mark',
+    hold: 1.7,
     title: 'Mark Construction',
     description: 'Website for a builder in Hyderabad, where a floor plan grows into a finished home.',
     tools: 'Next.js, GSAP, Three.js',
@@ -48,6 +51,7 @@ export const projects = [
   },
   {
     id: 'roop',
+    hold: 1.2,
     title: 'ROOP',
     description: 'Online store for a streetwear brand, with search, wishlist, cart and customer accounts.',
     tools: 'React, Wix',
@@ -60,6 +64,7 @@ export const projects = [
   },
   {
     id: 'karw',
+    hold: 1.7,
     title: 'KARW Studio',
     description: 'Homepage for an interior and architecture studio, where an arch in the wall opens into the room.',
     tools: 'Next.js, GSAP, WebGL',
@@ -71,6 +76,7 @@ export const projects = [
   },
   {
     id: 'kripon',
+    hold: 0.8,
     title: 'Kripon Digital',
     description: 'Website for my own studio, working with businesses across India, Nepal and Bhutan.',
     tools: 'React, GSAP',

@@ -19,7 +19,7 @@ function Header() {
   return (
     <nav aria-label='Main' className={`nav is-${state}`}>
       <a href='#home' className='nav-name'>Ashish Chaubey</a>
-      <a href='#work'>Work</a>
+      <a href='#erp'>Work</a>
       <a href='#about'>About</a>
       <a href='#contact'>Contact</a>
     </nav>

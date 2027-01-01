@@ -18,7 +18,8 @@ npm run dev
 ## How it is put together
 
 - `src/data/projects.js`: projects and contact details
-- `src/scene/`: the 3D. `models.js` builds the object, `reel.js` draws the project screens, `scene.js` sets its pose for each section
+- `src/scene/clock.js`: one clock that follows the scroll. Everything below is worked out from it, so it all moves together
+- `src/scene/`: `models.js` builds the 3D object, `reel.js` draws the project screens, `scene.js` sets its pose for each section, `words.js` moves the text and the blue
 - `src/Pages/`: the words
 - `public/phone/`: phone screenshots of each project
 - `public/seq/`: frames recorded from the KARW and Mark Construction sites

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CONTACT, GITHUB_URL } from '../data/projects';
+import Beat from '../Components/Beat';
 import { live } from '../scene/live';
 
 const WHAT = ['a website', 'an online store', 'business software', 'an app', 'help with my current site'];
@@ -18,8 +19,8 @@ function Contact() {
   const email = `mailto:${CONTACT.email}?subject=${encodeURIComponent('New project')}&body=${encodeURIComponent(message)}`;
 
   return (
-    <section id='contact' className='contact' data-dark=''>
-      <h2>Fill in the blanks, then send it to me</h2>
+    <Beat id='contact' hold={0} pinClass='contact'>
+      <h2 className='plain'>Fill in the blanks, then send it to me</h2>
       <p className='brief'>
         Hi Ashish, I need{' '}
         <select aria-label='What you need' value={what} onChange={(e) => setWhat(e.target.value)}>
@@ -43,7 +44,7 @@ function Contact() {
         <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
         <a href={GITHUB_URL} target='_blank' rel='noreferrer'>GitHub</a>
       </footer>
-    </section>
+    </Beat>
   );
 }
 
