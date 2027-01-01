@@ -12,10 +12,9 @@ function Stage({ onFlat }) {
     let gone = false;
     const canvas = ref.current;
     import('../scene/scene')
-      .then(({ createScene }) => createScene(canvas, projects))
-      .then((end) => {
-        if (gone) { end(); return; }
-        stop = end;
+      .then(({ createScene }) => {
+        if (gone) return;
+        stop = createScene(canvas, projects);
         canvas.classList.add('is-ready');
       })
       .catch(onFlat);

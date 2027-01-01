@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import Beat from '../Components/Beat';
 import { useBeat, useStep } from '../scene/hooks';
 import { projects } from '../data/projects';
@@ -22,23 +21,6 @@ const STEPS = [
   { title: 'It goes live', text: 'I put it online and show you how to run it.' },
 ];
 
-// Tells the visitor what the 3D can do, then what they just did
-function Hint() {
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    const saved = () => setCount((n) => n + 1);
-    window.addEventListener('order-saved', saved);
-    return () => window.removeEventListener('order-saved', saved);
-  }, []);
-  return (
-    <p className='hint' aria-live='polite'>
-      {count === 0
-        ? 'Press the 3D page to send an order through, or drag to turn it.'
-        : `Saved. ${count === 1 ? 'Your order' : `Order ${count}`} went from the page to the server to the database.`}
-    </p>
-  );
-}
-
 // Lets a busy visitor jump straight to one project
 function ProjectList() {
   const now = useBeat();
@@ -61,7 +43,7 @@ export function Hero() {
       <div className='hero-foot'>
         <p>Ashish Chaubey, freelance web developer in Raipur, India. Working worldwide.</p>
         <a href='#contact' className='button'>Start a project</a>
-        <Hint />
+        <p className='hint'>Press the ribbon, or drag to turn it.</p>
       </div>
     </Beat>
   );

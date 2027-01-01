@@ -10,7 +10,7 @@ const ease = (t) => 1 - (1 - t) ** 3;
 // Piece n of many, each starting a little after the one before
 const turn = (t, n, count) => clamp(t * (1 + (count - 1) * 0.16) - n * 0.16);
 
-// Blue floods out of the 3D object between these sections, and drains back into it
+// Blue floods out of the ribbon between these sections, and drains back into it
 const FLOODS = [['database', 'erp', true], ['kripon', 'about', false], ['process', 'contact', true]];
 
 // Moves every section's words with the clock. Headings rise line by line, the rest follows.

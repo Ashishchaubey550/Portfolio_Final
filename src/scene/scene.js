@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { buildDatabase, buildOrder, buildPage, buildPhone, buildServer, loadHardware, studioLight } from './models';
+import { buildPhone, buildScreens, studioLight } from './models';
+import { buildRibbon } from './ribbon';
 import { createReel } from './reel';
 import { live } from './live';
 import { beat, clock, follow, measureBeats, within } from './clock';
@@ -9,16 +10,12 @@ const smooth = (t) => t * t * (3 - 2 * t);
 const ramp = (v, from, to) => smooth(clamp((v - from) / (to - from), 0, 1));
 const FULL = Math.PI * 2;
 
-// Everything a section can ask of the object. f0, f1 and f2 slide out the page, the server and the database.
-const BASE = { x: 0, y: 0, scale: 1, rx: 0.62, ry: 0, gap: 0.78, others: 1, screen: 0, made: 1, rate: 1, f0: 0, f1: 0, f2: 0 };
+// Everything a section can ask of the ribbon. "dark" is for sections on blue, "words" prints the visitor's name on it.
+const BASE = { x: 0, y: 0, scale: 1, rx: 0.5, ry: 0, screen: 0, dark: 0, words: 0 };
 const KEYS = Object.keys(BASE);
-// Where an order lands on the circuit board: the processor, then the memory
-const CPU = { x: -0.52, y: 0.42, z: -0.06 };
-const MEMORY = { x: 0.53, y: 0.36, z: 0 };
 
 // One object for the whole page. Each section of the page sets a pose for it, and scrolling moves between poses.
-export async function createScene(canvas, projects) {
-  const hardware = await loadHardware();
+export function createScene(canvas, projects) {
   const small = window.innerWidth < 700;
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -42,24 +39,14 @@ export async function createScene(canvas, projects) {
   scene.add(sunlight);
 
   const reel = createReel(projects, small);
-  const page = buildPage(hardware, ...reel.textures);
-  const server = buildServer(hardware);
-  const database = buildDatabase(hardware);
-  const phone = buildPhone(hardware, reel.phoneTexture);
-  const layers = [page, server, database];
+  const ribbon = buildRibbon();
+  const screens = buildScreens(...reel.textures);
+  const phone = buildPhone(reel.phoneTexture);
   const rig = new THREE.Group();
   rig.rotation.order = 'YXZ';
-  layers.forEach((l) => rig.add(l.layer));
+  rig.add(ribbon.mesh, screens.group);
   scene.add(rig, phone.group);
-
-  // Orders drop from the button to the processor, pass through the memory and are written to the disk
-  const orders = Array.from({ length: 6 }, () => {
-    const mesh = buildOrder();
-    rig.add(mesh);
-    return { mesh, start: -1, radius: 0, mine: false };
-  });
-  const glow = new THREE.PointLight('#FF5A36', 0, 1.3, 1.6);
-  rig.add(glow);
+  const pulses = []; // presses, travelling from one end to the other
 
   let stops = [];
   let size = { w: 1, h: 1, vw: 1, vh: 1, tall: false };
@@ -94,65 +81,68 @@ export async function createScene(canvas, projects) {
       });
     };
 
-    // Opening. On upright screens the object fills whatever room the words leave
+    // Opening. On upright screens the ribbon fills whatever room the words leave
     const unit = vh / h;
     const foot = document.querySelector('.hero-foot');
     const left = Math.max(120, h - foot.offsetTop - foot.offsetHeight);
     play('home', [{
-      x: tall ? 0 : vw * 0.225,
-      y: tall ? (left / 2 - h / 2) * unit + 0.1 : h < 560 ? 0.42 : 0.05,
-      scale: tall ? Math.min(fit(0.7), (left * unit) / 3.3) : Math.min(fit(0.37), h < 560 ? 1 : 1.22),
-      ry: -0.62,
+      shape: 'eight',
+      x: tall ? 0 : vw * 0.23,
+      y: tall ? (left / 2 - h / 2) * unit + 0.16 : h < 560 ? 0.42 : 0.1,
+      scale: tall ? Math.min(fit(0.66), (left * unit) / 3.2) : Math.min(fit(0.335), h < 560 ? 0.95 : 1.12),
+      rx: 0.58,
+      ry: -0.2,
       drift: 0.05,
     }]);
 
-    // The three layers, each sliding forward when it is talked about
-    const layer = { gap: 1.25, scale: tall ? Math.min(fit(0.6), 0.64) : Math.min(fit(0.32), 1.05), x: tall ? 0 : vw * 0.2 };
-    const mid = tall ? 0.95 : 0;
-    play('page', [{ ...layer, y: mid - 0.6 * layer.scale, rx: 0.72, ry: -0.45, f0: 1 }]);
-    play('server', [{ ...layer, y: mid, rx: 0.5, ry: 0.3, f1: 1 }]);
-    play('database', [{ ...layer, y: mid + 0.22 * layer.scale, rx: 0.66, ry: 0.66, f2: 1 }]);
+    // What a website is made of: a page, something that works, something that keeps
+    const part = { scale: tall ? Math.min(fit(0.68), 0.9) : Math.min(fit(0.36), 1.2), x: tall ? 0 : vw * 0.21, y: tall ? 0.95 : 0 };
+    play('page', [{ ...part, shape: 'page', rx: 0.24, ry: -0.5 }]);
+    play('server', [{ ...part, shape: 'spring', rx: 0.3, ry: -0.5 }]);
+    play('database', [{ ...part, shape: 'roll', rx: 0.72, ry: 0.1 }]);
 
     projects.forEach((p, i) => play(p.id, [{
+      shape: 'flat',
       x: tall ? 0 : vw * 0.15,
       y: tall ? 1.02 : 0.16,
       scale: tall ? fit(0.9) : Math.min(fit(0.55), 1.55),
-      rx: Math.PI / 2,
+      rx: 0,
       ry: i * Math.PI - 0.08,
-      others: 0,
       screen: 1,
+      dark: 1,
       drift: 0.16,
     }]));
 
-    // After the last flip the page faces the front again
+    // After the last flip the front faces the visitor again
     const spin = (projects.length - 1) * Math.PI + (projects.length % 2 ? 0 : Math.PI);
-    const side = { x: tall ? 0 : vw * 0.22, y: tall ? 1.1 : 0, scale: tall ? fit(0.56) : Math.min(fit(0.38), 1.25) };
-    play('about', [{ ...side, gap: 0.7, ry: spin - 0.6 }]);
+    const side = { x: tall ? 0 : vw * 0.22, y: tall ? 1.1 : 0, scale: tall ? Math.min(fit(0.66), 0.9) : Math.min(fit(0.37), 1.2) };
+    play('about', [{ ...side, shape: 'ring', rx: 0.1, ry: spin - 0.35, scale: tall ? Math.min(side.scale, 0.76) : side.scale * 1.05 }]);
 
-    // A page alone, a page taking orders, then the parts a business runs on
     play('services', [
-      { ...side, others: 0, rx: 0.8, ry: spin - 0.35 },
-      { ...side, gap: 0.85, rx: 0.6, ry: spin + 0.3, rate: 3 },
-      { ...side, gap: 1, rx: 0.56, ry: spin + 0.75, f1: 0.5, f2: 1, scale: side.scale * 0.88 },
+      { ...side, shape: 'page', rx: 0.24, ry: spin - 0.45 },
+      { ...side, shape: 'eight', rx: 0.62, ry: spin + 0.25, scale: side.scale * 0.95 },
+      { ...side, shape: 'knot', rx: 0.1, ry: spin + 0.25, scale: side.scale * 0.95 },
     ]);
 
-    // A blank page, the design, the parts behind it, then the finished thing at work
+    // A conversation, a page, the work, then off it goes
     play('process', [
-      { ...side, others: 0, made: 0, rx: 0.86, ry: spin + 0.3 },
-      { ...side, others: 0, rx: 0.8, ry: spin - 0.2 },
-      { ...side, gap: 0.95, rx: 0.6, ry: spin - 0.65, scale: side.scale * 0.92 },
-      { ...side, gap: 0.62, rx: 0.66, ry: spin + FULL - 0.5, rate: 3.2 },
+      { ...side, shape: 'wave', rx: 0.5, ry: spin - 0.25, scale: side.scale * 0.95 },
+      { ...side, shape: 'page', rx: 0.24, ry: spin - 0.5 },
+      { ...side, shape: 'spring', rx: 0.3, ry: spin - 0.5 },
+      { ...side, shape: 'rise', rx: 0.3, ry: spin + 0.3 },
     ]);
 
-    // Ends in the free space beside the contact details
+    // Ends beside the contact details, carrying the visitor's name
     const low = h < 560;
     play('contact', [{
-      x: vw * (tall ? 0.2 : low ? 0.41 : 0.305),
-      y: tall ? (220 - h / 2) * unit : -1.25,
-      ry: spin + FULL - 0.32,
-      rx: 0.86,
-      gap: 0.46,
-      scale: fit(tall ? 0.46 : low ? 0.13 : 0.29),
+      shape: 'tape',
+      x: vw * (tall ? 0.1 : low ? 0.33 : 0.27),
+      y: tall ? (225 - h / 2) * unit : low ? -1.0 : -1.3,
+      ry: spin - 0.22,
+      rx: 0.2,
+      scale: fit(tall ? 0.56 : low ? 0.2 : 0.33),
+      dark: 1,
+      words: 1,
       drift: 0,
     }]);
   };
@@ -165,6 +155,12 @@ export async function createScene(canvas, projects) {
     const b = stops[Math.min(stops.length - 1, i)];
     const t = a === b ? 0 : smooth(clamp((y - a.at) / Math.max(1, b.at - a.at), 0, 1));
     KEYS.forEach((k) => { pose[k] = lerp(a.pose[k], b.pose[k], t); });
+    pose.from = a.pose.shape;
+    pose.to = b.pose.shape;
+    // The screens only light up once the ribbon lies flat, and go dark before it lifts
+    const leaving = pose.from === 'flat' && pose.to !== 'flat';
+    const landing = pose.to === 'flat' && pose.from !== 'flat';
+    pose.mix = leaving ? ramp(t, 0.22, 1) : landing ? ramp(t, 0, 0.78) : t;
   };
 
   // Grabbing, turning and pressing
@@ -176,8 +172,7 @@ export async function createScene(canvas, projects) {
     if (e.target.closest?.('a, button, input, select, nav')) return false;
     point.set((e.clientX / size.w) * 2 - 1, 1 - (e.clientY / size.h) * 2);
     ray.setFromCamera(point, camera);
-    const bodies = pose.others > 0.5 ? layers.map((l) => l.body) : [page.body];
-    return ray.intersectObjects(bodies, false).length > 0;
+    return ray.intersectObject(ribbon.mesh, false).length > 0;
   };
   const root = document.documentElement;
   const onDown = (e) => {
@@ -203,7 +198,7 @@ export async function createScene(canvas, projects) {
     if (!grab.on) root.classList.toggle('can-grab', touches(e));
   };
   const onUp = (e) => {
-    if (grab.on && e.type === 'pointerup' && grab.far < 8 && pose.others > 0.5) live.press();
+    if (grab.on && e.type === 'pointerup' && grab.far < 8 && pose.screen < 0.5) live.press();
     grab.on = false;
     root.classList.remove('is-grabbing');
   };
@@ -211,16 +206,10 @@ export async function createScene(canvas, projects) {
   let settled = performance.now();
   let lastY = -1;
   let time = 0;
-  let next = 2.2;
   const wake = () => { settled = performance.now(); };
 
-  const send = (mine) => {
-    const order = orders.find((o) => o.start < 0);
-    if (!order) return;
-    Object.assign(order, { start: time, radius: database.free(), mine });
-  };
-  live.press = () => { send(true); next = time + 4; wake(); };
-  live.cheer = () => { grab.turn -= FULL; for (let i = 0; i < 5; i += 1) setTimeout(() => send(false), i * 170); wake(); };
+  live.press = () => { if (pulses.length < 6) pulses.push(-0.1); wake(); };
+  live.cheer = () => { grab.turn -= FULL; for (let i = 0; i < 4; i += 1) setTimeout(live.press, i * 170); wake(); };
 
   // Lowers the detail when the device cannot keep up
   const pace = { sum: 0, count: 0 };
@@ -240,7 +229,7 @@ export async function createScene(canvas, projects) {
   };
 
   const spot = new THREE.Vector3();
-  let named = '';
+  let named = null;
   const draw = (now, ms) => {
     const dt = Math.min(0.05, ms / 1000);
     time += Math.min(0.25, ms / 1000);
@@ -262,7 +251,7 @@ export async function createScene(canvas, projects) {
     }
     moving = Math.max(moving, Math.abs(mouse.x - mouse.tx), Math.abs(mouse.y - mouse.ty), Math.abs(grab.turn), Math.abs(grab.tilt));
 
-    const showing = pose.screen > 0.98 && pose.others < 0.02;
+    const showing = pose.screen > 0.98;
     const float = 1 - pose.screen;
     rig.position.set(pose.x, pose.y + Math.sin(time * 0.9) * 0.03 * float, 0);
     rig.scale.setScalar(pose.scale);
@@ -271,66 +260,19 @@ export async function createScene(canvas, projects) {
     live.spot.x = (spot.x + 1) * 50;
     live.spot.y = (1 - spot.y) * 50;
 
-    // Opening: the layers start as one block and the page builds itself
-    const gap = lerp(0.46, pose.gap, ramp(time, 0, 1.5));
-    page.layer.position.set(-0.25 * pose.f0, gap * pose.others, 0.55 * pose.f0);
-    server.layer.position.set(-0.25 * pose.f1, 0, 0.7 * pose.f1);
-    database.layer.position.set(-0.25 * pose.f2, -gap, 0.7 * pose.f2);
-    const others = Math.max(0.0001, pose.others);
-    [server.layer, database.layer].forEach((l) => { l.scale.setScalar(others); l.visible = pose.others > 0.01; });
-    if (named !== live.name) {
+    for (let i = pulses.length - 1; i >= 0; i -= 1) {
+      pulses[i] += dt * 0.85;
+      if (pulses[i] > 1.1) pulses.splice(i, 1);
+    }
+    // The opening draws the ribbon from one end to the other
+    ribbon.pose(pose.from, pose.to, pose.mix, { time, grow: 0.02 + 0.98 * ramp(time, 0.1, 1.9), calm: 1 - ramp(pose.screen, 0, 0.6), pulses });
+    ribbon.tint(ramp(pose.dark, 0.35, 0.75));
+    if (named !== live.name && pose.words > 0) {
       named = live.name;
-      page.write(named);
+      ribbon.write(named || 'Your business');
     }
-    // The website wipes in over the sketch
-    page.show(ramp(time, 0.7, 2) * ramp(pose.made, 0.12, 0.88), clamp(pose.screen * 1.5 - 0.45, 0, 1));
-
-    // Orders on their way
-    const open = pose.others > 0.5 && gap > 0.54;
-    if (open && time > next) { send(false); next = time + 2.8 / pose.rate; }
-    let press = -1;
-    let busy = 0;
-    let wanted;
-    let light = 0;
-    orders.forEach((o) => {
-      const t = o.start < 0 ? -1 : time - o.start;
-      o.mesh.visible = t > 0.15 && open;
-      if (t < 0) return;
-      if (t < 0.7) press = t / 0.7;
-      const fall = clamp((t - 0.15) / 0.55, 0, 1);
-      const cross = ramp(t, 0.75, 1.25);
-      const drop = clamp((t - 1.3) / 0.55, 0, 1);
-      if (t > 0.7 && t < 1.35) busy = 1;
-      if (t > 0.6) wanted = o.radius;
-      const head = database.headAt(o.radius);
-      const [a, b, c] = layers.map((l) => l.layer.position);
-      if (t < 0.75) o.mesh.position.set(lerp(page.button.x + a.x, CPU.x + b.x, fall), lerp(a.y - 0.08, CPU.y, fall * fall), lerp(page.button.z + a.z, CPU.z + b.z, fall));
-      else if (t < 1.3) o.mesh.position.set(lerp(CPU.x, MEMORY.x, cross) + b.x, lerp(CPU.y, MEMORY.y, cross) + Math.sin(cross * Math.PI) * 0.05, lerp(CPU.z, MEMORY.z, cross) + b.z);
-      else o.mesh.position.set(lerp(MEMORY.x + b.x, head.x + c.x, drop), lerp(MEMORY.y - 0.5 * ramp(drop, 0, 0.3), c.y + 0.12, drop * drop), lerp(MEMORY.z + b.z, head.z + c.z, drop));
-      const bright = Math.min(ramp(t, 0.15, 0.35), 1 - ramp(t, 1.9, 2.05));
-      o.mesh.scale.setScalar(Math.max(0.0001, bright));
-      if (bright >= light && open) {
-        light = bright;
-        glow.position.copy(o.mesh.position);
-        glow.position.y += 0.1;
-      }
-      if (t > 1.86 && !o.saved) {
-        o.saved = true;
-        database.save(o.radius);
-        if (o.mine) window.dispatchEvent(new Event('order-saved'));
-      }
-      if (t > 2.05) Object.assign(o, { start: -1, saved: false });
-    });
-    glow.intensity = light * 1.6;
-    page.ring.visible = press >= 0 && open;
-    if (page.ring.visible) {
-      page.ring.scale.set(0.26 + press * 0.12, 0.1 + press * 0.12, 1);
-      page.ring.material.opacity = 1 - press;
-    }
-    if (pose.others > 0.01) {
-      server.lights.forEach((l, i) => { l.visible = Math.sin(time * (busy ? 26 : 5) + i * 2.1) > (busy ? -0.2 : 0.1); });
-      database.run(time, dt, wanted);
-    }
+    ribbon.words.amount.value = ramp(pose.words, 0.6, 1);
+    ribbon.words.flow.value = time * 0.22;
 
     // Screens: the two projects nearest to the current turn
     const turn = pose.ry / Math.PI;
@@ -346,8 +288,10 @@ export async function createScene(canvas, projects) {
       });
     }
     const facing = ramp(1.25 - Math.abs(turn - near) * 3.4, 0, 1);
-    page.screens.forEach((m, face) => {
-      m.uniforms.reveal.value = clamp(pose.screen * 1.5 - 0.45, 0, 1);
+    const lit = ramp(pose.screen, 0.82, 1);
+    screens.group.visible = lit > 0.001;
+    screens.materials.forEach((m, face) => {
+      m.uniforms.reveal.value = lit;
       m.uniforms.colour.value = face === near % 2 ? facing : 0;
     });
 
@@ -388,7 +332,7 @@ export async function createScene(canvas, projects) {
     live.cheer = () => {};
     scene.traverse((o) => { o.geometry?.dispose(); o.material?.dispose?.(); });
     reel.dispose();
-    page.dispose();
+    ribbon.dispose();
     studio.dispose();
     renderer.dispose();
   };
