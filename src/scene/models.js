@@ -34,7 +34,7 @@ function rounded(w, h, r) {
 }
 
 // What a device shows. "over" is a second picture that wipes away from left to right (the sketch).
-// "dim" fades a device into the blue when it waits in the queue.
+// "dim" fades a device into the plum when it waits in the queue.
 function display(texture, w, h, radius) {
   return new THREE.Mesh(
     new THREE.PlaneGeometry(w, h),
@@ -45,16 +45,16 @@ function display(texture, w, h, radius) {
         wipe: { value: 1 },
         dim: { value: 0 },
         size: { value: new THREE.Vector3(w, h, radius) },
-        blue: { value: new THREE.Color().setStyle('#1313B0', THREE.LinearSRGBColorSpace) },
+        deep: { value: new THREE.Color().setStyle('#3B1030', THREE.LinearSRGBColorSpace) },
       },
       vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `varying vec2 v;uniform sampler2D map,over;uniform vec3 size,blue;uniform float wipe,dim;
+      fragmentShader: `varying vec2 v;uniform sampler2D map,over;uniform vec3 size,deep;uniform float wipe,dim;
 void main(){
   vec2 q=abs(v-.5)*size.xy-size.xy*.5+size.z;
   float edge=length(max(q,0.))-size.z;
   if(edge>0.)discard;
   vec3 c=v.x<wipe?texture2D(map,v).rgb:texture2D(over,v).rgb;
-  gl_FragColor=vec4(mix(c,blue,dim),1.);
+  gl_FragColor=vec4(mix(c,deep,dim),1.);
 }`,
     }),
   );
@@ -66,7 +66,7 @@ function shadowTexture() {
   canvas.width = 256;
   canvas.height = 256;
   const ctx = canvas.getContext('2d');
-  ctx.shadowColor = 'rgba(8,8,60,1)';
+  ctx.shadowColor = 'rgba(43,10,35,1)';
   ctx.shadowBlur = 52;
   ctx.shadowOffsetX = 400;
   ctx.fillRect(56 - 400, 56, 144, 144);
@@ -75,8 +75,8 @@ function shadowTexture() {
 
 // A slim device with rounded corners: metal edge, thin black border, picture, glass. Its picture is "w" by "h".
 export function createMaker() {
-  const metal = new THREE.MeshStandardMaterial({ color: '#C9CBD2', metalness: 1, roughness: 0.3 });
-  const border = new THREE.MeshStandardMaterial({ color: '#08080E', roughness: 0.3 });
+  const metal = new THREE.MeshStandardMaterial({ color: '#CFC9CC', metalness: 1, roughness: 0.3 });
+  const border = new THREE.MeshStandardMaterial({ color: '#0C070B', roughness: 0.3 });
   const reflection = new THREE.MeshStandardMaterial({ color: '#000000', roughness: 0.08, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false });
   const shadow = shadowTexture();
 

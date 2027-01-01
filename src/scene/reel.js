@@ -108,7 +108,7 @@ export function createReel(projects, small) {
     ctx.fillRect(0, 0, 1440, 900);
     ctx.fillStyle = '#FF5A36';
     ctx.fillRect(900, 0, 540, 900);
-    ctx.fillStyle = '#1313B0';
+    ctx.fillStyle = '#3B1030';
     ctx.textBaseline = 'alphabetic';
     font(560, 700);
     ctx.textAlign = 'center';
