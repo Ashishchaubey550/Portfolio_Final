@@ -1,33 +1,24 @@
-import React, { useEffect } from 'react';
-import Page1 from './Pages/Page1';
-import Header from './Components/Header';
-import Preloader from './Pages/Preloader';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
+import Header from './Components/Header';
+import Page1 from './Pages/Page1';
 import Projects from './Pages/Projects';
+import About from './Pages/About';
+import Contact from './Pages/Contact';
 
-gsap.registerPlugin(ScrollTrigger);
+gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 function App() {
-  useGSAP(function(){
-    const tl = gsap.timeline();
-
-  })
   return (
-    
-    <div id="main">
-      {/* <Preloader/> */}
+    <div id="main" className="font-sans">
       <Header />
-      <div id="page1">
-        <Page1 />
-      </div>
-      <div id="page2">
-        <Projects/>
-      </div>
-      <div id="page3">
-
-      </div>
+      <main>
+        <section id="home"><Page1 /></section>
+        <section id="work"><Projects /></section>
+        <section id="about"><About /></section>
+        <section id="contact"><Contact /></section>
+      </main>
     </div>
   );
 }

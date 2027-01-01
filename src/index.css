@@ -1,10 +1,6 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-@font-face {
-  font-family:Helvetica, sans-serif;
-  src: url(./assets/helvetica);
-}
 @keyframes blink {
   0%, 100% {
     opacity: 1; 
@@ -15,7 +11,7 @@
 }
 
 .blinking-dot {
-  animation: blink 2s infinite; 
+  animation: blink 2s infinite;
 }
 #page-in{
   position: relative;
@@ -23,4 +19,28 @@
 }
 #tiltDev{
   width: fit-content;
+}
+
+
+html {
+  background: #1D1D1C;
+  color-scheme: only light;
+}
+/* Keeps section headings clear of the fixed menu */
+section[id] {
+  scroll-margin-top: 5rem;
+}
+:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .blinking-dot {
+    animation: none;
+  }
 }

@@ -1,8 +1,6 @@
-import React, { useEffect } from 'react';
 import gsap from 'gsap';
 import 'remixicon/fonts/remixicon.css';
 import { useGSAP } from '@gsap/react';
-import { Timeline } from 'gsap/gsap-core';
 
 function Preloader() {
     useGSAP(function(){
