@@ -1,12 +1,12 @@
 # Portfolio
 
-My animated personal portfolio, where visitors type their business name and see a sample site for it, then play with each project in its own section.
+My personal portfolio: three colours and one 3D object that opens up, turns into a screen and plays my projects as you scroll.
 
 **[Live site](https://portfolio-final-amber.vercel.app)**
 
 ## Built with
 
-React 18, Vite, Tailwind CSS, GSAP
+React 18, Vite, Three.js, GSAP, Tailwind CSS
 
 ## Run it locally
 
@@ -17,7 +17,9 @@ npm run dev
 
 ## How it is put together
 
-- `src/data/samples.js`: the sample businesses, words and colours in the hero
 - `src/data/projects.js`: projects and contact details
-- `src/Pages/work/`: one file per project section
-- `public/seq/`: frames recorded from the KARW and Mark Construction sites, played on scroll by `FrameScroll`
+- `src/scene/`: the 3D. `models.js` builds the object, `reel.js` draws the project screens, `scene.js` sets its pose for each section
+- `src/Pages/`: the words
+- `public/seq/`: frames recorded from the KARW and Mark Construction sites
+
+With reduced motion, or without WebGL, the page shows ordinary pictures instead of 3D.

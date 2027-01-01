@@ -1,42 +1,56 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
 import Header from './Components/Header';
-import Hero from './Pages/Hero';
-import Erp from './Pages/work/Erp';
-import Roop from './Pages/work/Roop';
-import Karw from './Pages/work/Karw';
-import Mark from './Pages/work/Mark';
-import Kripon from './Pages/work/Kripon';
-import About from './Pages/About';
+import Stage from './Components/Stage';
+import { About, Hero, Layers, Work } from './Pages/Home';
 import Contact from './Pages/Contact';
-import { KINDS } from './data/samples';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 function App() {
-  // The name and kind picked in the hero carry through to the message in Contact
-  const [name, setName] = useState('');
-  const [kindId, setKindId] = useState(KINDS[0].id);
+  const [flat, setFlat] = useState(calm);
+  const goFlat = useCallback(() => setFlat(true), []);
+
+  // The page turns blue while a dark section holds the middle of the screen
+  useEffect(() => {
+    const open = new Set();
+    const watch = new IntersectionObserver((entries) => {
+      entries.forEach((e) => (e.isIntersecting ? open.add(e.target) : open.delete(e.target)));
+      document.documentElement.classList.toggle('is-dark', open.size > 0);
+    }, { rootMargin: '-50% 0px -50% 0px' });
+    document.querySelectorAll('[data-dark]').forEach((el) => watch.observe(el));
+    return () => watch.disconnect();
+  }, []);
+
+  // Words fade out as they leave, so they never cross the 3D
+  useGSAP(() => {
+    if (flat) return;
+    gsap.utils.toArray('.layer-copy, .project').forEach((section) => {
+      const words = section.querySelector('.project-copy') || section;
+      gsap.fromTo([...words.children], { opacity: 1 }, {
+        opacity: 0,
+        ease: 'none',
+        scrollTrigger: { trigger: section, start: 'bottom 92%', end: 'bottom 62%', scrub: true },
+      });
+    });
+  }, { dependencies: [flat], revertOnUpdate: true });
 
   return (
-    <>
+    <div className={flat ? 'flat' : ''}>
       <Header />
+      {!flat && <Stage onFlat={goFlat} />}
       <main>
-        <Hero name={name} setName={setName} kindId={kindId} setKindId={setKindId} />
-        <section id='work' aria-labelledby='work-title'>
-          <h2 id='work-title' className='sr-only'>My work</h2>
-          <Erp />
-          <Mark />
-          <Roop />
-          <Karw />
-          <Kripon />
-        </section>
+        <Hero />
+        <Layers />
+        <Work />
         <About />
-        <Contact name={name} setName={setName} need={KINDS.find((k) => k.id === kindId).need} />
+        <Contact />
       </main>
-    </>
+    </div>
   );
 }
 

@@ -1,13 +1,12 @@
-/* eslint-disable react/prop-types */
 import { useState } from 'react';
 import { CONTACT, GITHUB_URL } from '../data/projects';
 
 const WHAT = ['a website', 'an online store', 'business software', 'an app', 'help with my current site'];
 const WHEN = ['as soon as possible', 'within a month', 'in two or three months', 'whenever suits you'];
 
-function Contact({ name: who, setName: setWho, need }) {
-  const [picked, setWhat] = useState(null);
-  const what = picked ?? need;
+function Contact() {
+  const [what, setWhat] = useState(WHAT[0]);
+  const [who, setWho] = useState('');
   const [when, setWhen] = useState(WHEN[1]);
 
   const message = `Hi Ashish, I need ${what} for ${who.trim() || 'my business'}. I’d like it ready ${when}.`;
@@ -15,7 +14,7 @@ function Contact({ name: who, setName: setWho, need }) {
   const email = `mailto:${CONTACT.email}?subject=${encodeURIComponent('New project')}&body=${encodeURIComponent(message)}`;
 
   return (
-    <section id='contact' className='contact'>
+    <section id='contact' className='contact' data-dark=''>
       <h2>Fill in the blanks, then send it to me</h2>
       <p className='brief'>
         Hi Ashish, I need{' '}
