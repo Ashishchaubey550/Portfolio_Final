@@ -45,6 +45,7 @@ html:has(.flood) { background: var(--silver); transition: color .3s; }
 /* The 3D can be dragged sideways while the page still scrolls up and down */
 body { touch-action: pan-y pinch-zoom; }
 .can-grab body { cursor: grab; }
+.can-press body { cursor: pointer; }
 .is-grabbing body { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 
 .nav { position: fixed; z-index: 10; inset: 0 0 auto; display: flex; gap: clamp(1.1rem, 2.5vw, 2.5rem); padding: 1.1rem var(--edge); font-size: 1.0625rem; font-weight: 550; transition: transform .4s, background-color .7s; }
@@ -171,11 +172,12 @@ body { touch-action: pan-y pinch-zoom; }
 @media (min-aspect-ratio: 96/100) and (max-height: 560px) {
   .hero { padding: 4.25rem var(--edge) 1.25rem; gap: .75rem; }
   .hero h1 { font-size: min(6.6vw, 15.5vh); }
+  .hint { display: none; }
   .side-copy { padding: 3.5rem var(--edge) 1.25rem; font-size: 1.0625rem; }
   .process h2 { font-size: 1.9rem; max-width: none; }
   .process h3 { font-size: 1.2rem; }
   .process .steps { max-width: 20rem; margin-top: .75rem; }
-  .project-copy { padding-bottom: 1.5rem; font-size: 1.0625rem; }
+  .project-copy { padding-top: 4.5rem; padding-bottom: 1rem; font-size: 1.0625rem; }
   .contact { padding: 3.75rem var(--edge) 1rem; }
   .contact h2 { font-size: 1.0625rem; }
   .brief { margin: .5rem 0 1.1rem; font-size: min(5.4vw, 11.5vh); }

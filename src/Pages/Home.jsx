@@ -2,12 +2,6 @@ import Beat from '../Components/Beat';
 import { useBeat, useStep } from '../scene/hooks';
 import { projects } from '../data/projects';
 
-const LAYERS = [
-  { id: 'page', title: 'The page people see', text: 'Fast, clear and easy to use, on a phone or a big screen.' },
-  { id: 'server', title: 'The server that does the work', text: 'Takes each order, checks it and sends it where it needs to go.' },
-  { id: 'database', title: 'The database that remembers', text: 'Every customer, order and payment, saved and easy to find.' },
-];
-
 const SERVICES = [
   { title: 'Websites', text: 'Animated sites for businesses, studios and agencies.' },
   { title: 'Online stores', text: 'Search, wishlist, cart and customer accounts.' },
@@ -43,19 +37,10 @@ export function Hero() {
       <div className='hero-foot'>
         <p>Ashish Chaubey, freelance web developer in Raipur, India. Working worldwide.</p>
         <a href='#contact' className='button'>Start a project</a>
-        <p className='hint'>Press the ribbon, or drag to turn it.</p>
+        <p className='hint'>Press a screen to see that project.</p>
       </div>
     </Beat>
   );
-}
-
-export function Layers() {
-  return LAYERS.map((l) => (
-    <Beat key={l.id} id={l.id} hold={0.45} pinClass='side-copy'>
-      <h2>{l.title}</h2>
-      <p>{l.text}</p>
-    </Beat>
-  ));
 }
 
 export function Work() {

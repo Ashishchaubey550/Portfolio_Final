@@ -1,7 +1,4 @@
 import * as THREE from 'three';
-import { SCREEN } from './ribbon';
-
-const BLUE = '#1313B0';
 
 // A photo studio for the metal to reflect: soft boxes against a grey room
 export function studioLight(renderer) {
@@ -27,31 +24,6 @@ export function studioLight(renderer) {
   return target;
 }
 
-// A lit display with rounded corners. "ink" shows it in blue and white until it faces the visitor.
-function display(texture, w, h, radius) {
-  return new THREE.Mesh(
-    new THREE.PlaneGeometry(w, h),
-    new THREE.ShaderMaterial({
-      uniforms: {
-        map: { value: texture },
-        size: { value: new THREE.Vector3(w, h, radius) },
-        colour: { value: 1 },
-        reveal: { value: 1 },
-        ink: { value: new THREE.Color().setStyle(BLUE, THREE.LinearSRGBColorSpace) },
-      },
-      vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `varying vec2 v;uniform sampler2D map;uniform vec3 size;uniform float colour,reveal;uniform vec3 ink;
-void main(){
-  vec2 q=abs(v-.5)*size.xy-size.xy*.5+size.z;
-  if(length(max(q,0.))>size.z||v.x>reveal)discard;
-  vec3 c=texture2D(map,v).rgb;
-  float l=dot(c,vec3(.299,.587,.114));
-  gl_FragColor=vec4(mix(mix(ink,vec3(1.),l),c,colour),1.);
-}`,
-    }),
-  );
-}
-
 function rounded(w, h, r) {
   const edge = new THREE.Shape();
   edge.absarc(w / 2 - r, h / 2 - r, r, 0, Math.PI / 2);
@@ -61,42 +33,80 @@ function rounded(w, h, r) {
   return edge;
 }
 
-// Glass over a display: adds the studio's reflections and nothing else
-const shine = (w, h, r) => new THREE.Mesh(
-  new THREE.ShapeGeometry(rounded(w, h, r), 16),
-  new THREE.MeshStandardMaterial({ color: '#000000', roughness: 0.07, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false }),
-);
-
-// The projects' screens, one on each side of the ribbon when it lies flat
-export function buildScreens(front, back) {
-  const group = new THREE.Group();
-  const materials = [front, back].map((texture, i) => {
-    const side = new THREE.Group();
-    side.rotation.y = i * Math.PI;
-    const screen = display(texture, SCREEN.width, SCREEN.height, 0.06);
-    screen.position.z = SCREEN.depth + 0.004;
-    const glass = shine(SCREEN.width, SCREEN.height, 0.06);
-    glass.position.z = SCREEN.depth + 0.008;
-    side.add(screen, glass);
-    group.add(side);
-    return screen.material;
-  });
-  return { group, materials };
+// What a device shows. "over" is a second picture that wipes away from left to right (the sketch).
+// "dim" fades a device into the blue when it waits in the queue.
+function display(texture, w, h, radius) {
+  return new THREE.Mesh(
+    new THREE.PlaneGeometry(w, h),
+    new THREE.ShaderMaterial({
+      uniforms: {
+        map: { value: texture },
+        over: { value: null },
+        wipe: { value: 1 },
+        dim: { value: 0 },
+        size: { value: new THREE.Vector3(w, h, radius) },
+        blue: { value: new THREE.Color().setStyle('#1313B0', THREE.LinearSRGBColorSpace) },
+      },
+      vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: `varying vec2 v;uniform sampler2D map,over;uniform vec3 size,blue;uniform float wipe,dim;
+void main(){
+  vec2 q=abs(v-.5)*size.xy-size.xy*.5+size.z;
+  float edge=length(max(q,0.))-size.z;
+  if(edge>0.)discard;
+  vec3 c=v.x<wipe?texture2D(map,v).rgb:texture2D(over,v).rgb;
+  gl_FragColor=vec4(mix(c,blue,dim),1.);
+}`,
+    }),
+  );
 }
 
-// The same site on a phone: a thin slab cut from the same material as the ribbon
-export function buildPhone(texture) {
-  const group = new THREE.Group();
-  const [w, h, r, bevel] = [0.668, 1.381, 0.11, 0.018];
-  const body = new THREE.Mesh(
-    new THREE.ExtrudeGeometry(rounded(w - bevel * 2, h - bevel * 2, r - bevel), { depth: 0.03, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 5, curveSegments: 14 }),
-    new THREE.MeshPhysicalMaterial({ color: '#E8EAEF', roughness: 0.34, clearcoat: 0.35, clearcoatRoughness: 0.28 }),
-  );
-  body.position.z = -0.015;
-  const screen = display(texture, 0.612, 1.325, 0.082);
-  screen.position.z = 0.0375;
-  const glass = shine(0.612, 1.325, 0.082);
-  glass.position.z = 0.041;
-  group.add(body, screen, glass);
-  return { group };
+// One soft shadow, stretched under every device. It falls on whatever is behind.
+function shadowTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  ctx.shadowColor = 'rgba(8,8,60,1)';
+  ctx.shadowBlur = 52;
+  ctx.shadowOffsetX = 400;
+  ctx.fillRect(56 - 400, 56, 144, 144);
+  return new THREE.CanvasTexture(canvas);
+}
+
+// A slim device with rounded corners: metal edge, thin black border, picture, glass. Its picture is "w" by "h".
+export function createMaker() {
+  const metal = new THREE.MeshStandardMaterial({ color: '#C9CBD2', metalness: 1, roughness: 0.3 });
+  const border = new THREE.MeshStandardMaterial({ color: '#08080E', roughness: 0.3 });
+  const reflection = new THREE.MeshStandardMaterial({ color: '#000000', roughness: 0.08, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false });
+  const shadow = shadowTexture();
+
+  const make = (texture, w, h, { radius, bezel, depth }) => {
+    const group = new THREE.Group();
+    const bevel = depth * 0.34;
+    const [ow, oh, or] = [w + bezel * 2, h + bezel * 2, radius + bezel];
+    const rim = bevel * 1.1;
+    const body = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(rounded(ow, oh, or), { depth: depth - bevel * 2, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 4, curveSegments: 12 }),
+      metal,
+    );
+    body.position.z = -depth + bevel;
+    const black = new THREE.Mesh(new THREE.ShapeGeometry(rounded(ow - rim * 0.2, oh - rim * 0.2, or), 12), border);
+    black.position.z = 0.0015;
+    const picture = display(texture, w, h, radius);
+    picture.position.z = 0.003;
+    const glass = new THREE.Mesh(new THREE.ShapeGeometry(rounded(ow - rim * 0.2, oh - rim * 0.2, or), 12), reflection);
+    glass.position.z = 0.0045;
+    // The shadow picture has a border of 56 in 256, so it is made larger than the device by that much
+    const under = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: shadow, transparent: true, opacity: 0.34, depthWrite: false, toneMapped: false }));
+    under.scale.set((ow * 256) / 144 * 0.94, (oh * 256) / 144 * 0.94, 1);
+    under.position.set(0.03, -0.09, -depth - 0.07);
+    under.renderOrder = -1;
+    group.add(under, body, black, picture, glass);
+    return { group, body: picture, looks: picture.material.uniforms, shadow: under.material };
+  };
+  return {
+    screen: (texture) => make(texture, 1.6, 1, { radius: 0.035, bezel: 0.023, depth: 0.045 }),
+    phone: (texture) => make(texture, 0.34, 0.736, { radius: 0.045, bezel: 0.014, depth: 0.045 }),
+    dispose: () => shadow.dispose(),
+  };
 }

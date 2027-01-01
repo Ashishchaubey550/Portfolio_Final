@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Header from './Components/Header';
 import Stage from './Components/Stage';
-import { About, Hero, Layers, Process, Services, Work } from './Pages/Home';
+import { About, Hero, Process, Services, Work } from './Pages/Home';
 import Contact from './Pages/Contact';
 import { startClock } from './scene/clock';
 import { startWords } from './scene/words';
@@ -27,7 +27,6 @@ function App() {
       {!flat && <Stage onFlat={goFlat} />}
       <main>
         <Hero />
-        <Layers />
         <Work />
         <About />
         <Services />

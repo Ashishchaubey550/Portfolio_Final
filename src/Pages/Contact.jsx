@@ -11,7 +11,7 @@ function Contact() {
   const [who, setWho] = useState('');
   const [when, setWhen] = useState(WHEN[1]);
 
-  // The ribbon carries the visitor's name as they type it
+  // The last screen shows the visitor's name as they type it
   useEffect(() => { live.name = who.trim(); }, [who]);
 
   const message = `Hi Ashish, I need ${what} for ${who.trim() || 'my business'}. I’d like it ready ${when}.`;

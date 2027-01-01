@@ -1,6 +1,6 @@
 # Portfolio
 
-My personal portfolio: three colours and one 3D ribbon that takes a new shape in every section, and unrolls into a screen that plays my projects.
+My personal portfolio: three colours and my real projects as 3D screens, arranged differently in every section.
 
 **[Live site](https://portfolio-final-amber.vercel.app)**
 
@@ -19,7 +19,7 @@ npm run dev
 
 - `src/data/projects.js`: projects and contact details
 - `src/scene/clock.js`: one clock that follows the scroll. Everything below is worked out from it, so it all moves together
-- `src/scene/`: `ribbon.js` bends the ribbon into its shapes, `models.js` holds the screens, the phone and the studio light, `reel.js` draws the project screens, `scene.js` sets its pose for each section, `words.js` moves the text and the blue
+- `src/scene/`: `models.js` builds the thin screens and phones and the studio light, `reel.js` draws the projects onto them, `scene.js` arranges them for each section, `words.js` moves the text and the blue
 - `src/Pages/`: the words
 - `public/phone/`: phone screenshots of each project
 - `public/seq/`: frames recorded from the KARW and Mark Construction sites
