@@ -1,27 +1,45 @@
+import { useState } from 'react';
 import { CONTACT, GITHUB_URL } from '../data/projects';
 
-const link = 'underline decoration-2 underline-offset-4 hover:no-underline';
+const WHAT = ['a website', 'an online store', 'business software', 'an app', 'help with my current site'];
+const WHEN = ['as soon as possible', 'within a month', 'in two or three months', 'whenever suits you'];
 
 function Contact() {
+  const [what, setWhat] = useState(WHAT[0]);
+  const [who, setWho] = useState('');
+  const [when, setWhen] = useState(WHEN[1]);
+
+  const message = `Hi Ashish, I need ${what} for ${who.trim() || 'my business'}. I’d like it ready ${when}.`;
+  const whatsapp = `https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(message)}`;
+  const email = `mailto:${CONTACT.email}?subject=${encodeURIComponent('New project')}&body=${encodeURIComponent(message)}`;
+
   return (
-    <div className='flex min-h-[80vh] w-full flex-col bg-[#f6f4f4] px-7 pt-28 text-[#1D1D1C] md:px-16 lg:pt-40'>
-      <div className='mx-auto flex w-full max-w-[1200px] flex-1 flex-col'>
-        <h2 className='text-[13vw] font-black uppercase leading-[0.95] md:text-[8vw]'>Let’s build yours</h2>
-        <p className='mt-8 max-w-[45ch] text-xl md:text-2xl'>Tell me what you need and when you need it. Send a message, email or call.</p>
-        <div className='mt-10 flex flex-col items-start gap-6 text-xl font-semibold md:flex-row md:flex-wrap md:items-center md:gap-10'>
-          <a href={CONTACT.whatsapp} target='_blank' rel='noreferrer' className='rounded-full bg-[#1D1D1C] px-8 py-4 text-[#F5F5F5] hover:bg-black'>Message me on WhatsApp</a>
-          <a href={`mailto:${CONTACT.email}`} className={link}>{CONTACT.email}</a>
-          <a href={CONTACT.phoneLink} className={link}>{CONTACT.phone}</a>
-        </div>
-        <footer className='mt-auto flex flex-wrap justify-between gap-x-8 gap-y-3 pb-8 pt-24 text-base'>
-          <p>© {new Date().getFullYear()} Ashish Chaubey</p>
-          <div className='flex gap-8'>
-            <a href={GITHUB_URL} target='_blank' rel='noreferrer' className={link}>GitHub</a>
-            <a href='https://www.kripon.in' target='_blank' rel='noreferrer' className={link}>Kripon Digital</a>
-          </div>
-        </footer>
+    <section id='contact' className='contact'>
+      <h2>Fill in the blanks, then send it to me</h2>
+      <p className='brief'>
+        Hi Ashish, I need{' '}
+        <select aria-label='What you need' value={what} onChange={(e) => setWhat(e.target.value)}>
+          {WHAT.map((o) => <option key={o}>{o}</option>)}
+        </select>{' '}
+        for{' '}
+        <input aria-label='Your business' placeholder='my business' maxLength={60} autoComplete='organization' value={who} size={Math.max(11, who.length)} onChange={(e) => setWho(e.target.value)} />
+        . I’d like it ready{' '}
+        <select aria-label='When you need it' value={when} onChange={(e) => setWhen(e.target.value)}>
+          {WHEN.map((o) => <option key={o}>{o}</option>)}
+        </select>
+        .
+      </p>
+      <div className='actions'>
+        <a className='button' href={whatsapp} target='_blank' rel='noreferrer'>Send on WhatsApp</a>
+        <a className='text-link' href={email}>Send by email</a>
       </div>
-    </div>
+      <footer>
+        <p>© {new Date().getFullYear()} Ashish Chaubey</p>
+        <a href={CONTACT.phoneLink}>{CONTACT.phone}</a>
+        <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
+        <a href={GITHUB_URL} target='_blank' rel='noreferrer'>GitHub</a>
+      </footer>
+    </section>
   );
 }
 
