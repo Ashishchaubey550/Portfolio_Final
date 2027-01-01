@@ -20,6 +20,7 @@ npm run dev
 - `src/data/projects.js`: projects and contact details
 - `src/scene/`: the 3D. `models.js` builds the object, `reel.js` draws the project screens, `scene.js` sets its pose for each section
 - `src/Pages/`: the words
+- `public/phone/`: phone screenshots of each project
 - `public/seq/`: frames recorded from the KARW and Mark Construction sites
 
 With reduced motion, or without WebGL, the page shows ordinary pictures instead of 3D.

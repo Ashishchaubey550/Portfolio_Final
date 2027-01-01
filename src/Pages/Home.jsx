@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { projects } from '../data/projects';
 
 const LAYERS = [
@@ -12,6 +13,41 @@ const SERVICES = [
   { title: 'Business software', text: 'Stock, purchase, billing and reports, with a login for each person’s job.' },
 ];
 
+// Tells the visitor what the 3D can do, then what they just did
+function Hint() {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    const saved = () => setCount((n) => n + 1);
+    window.addEventListener('order-saved', saved);
+    return () => window.removeEventListener('order-saved', saved);
+  }, []);
+  return (
+    <p className='hint' aria-live='polite'>
+      {count === 0
+        ? 'Press the 3D page to send an order through, or drag to turn it.'
+        : `Saved. ${count === 1 ? 'Your order' : `Order ${count}`} went from the page to the server to the database.`}
+    </p>
+  );
+}
+
+// Lets a busy visitor jump straight to one project
+function ProjectList() {
+  const [current, setCurrent] = useState('');
+  useEffect(() => {
+    const watch = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (e.isIntersecting) setCurrent(e.target.id);
+      else setCurrent((id) => (id === e.target.id ? '' : id));
+    }), { rootMargin: '-50% 0px -50% 0px' });
+    projects.forEach((p) => watch.observe(document.getElementById(p.id)));
+    return () => watch.disconnect();
+  }, []);
+  return (
+    <nav className={`project-list ${current ? 'is-on' : ''}`} aria-label='Projects'>
+      {projects.map((p) => <a key={p.id} href={`#${p.id}`} aria-current={current === p.id ? 'true' : undefined}>{p.title}</a>)}
+    </nav>
+  );
+}
+
 export function Hero() {
   return (
     <section id='home' className='hero'>
@@ -23,6 +59,7 @@ export function Hero() {
       <div className='hero-foot'>
         <p>Ashish Chaubey, freelance web developer in Raipur, India. Working worldwide.</p>
         <a href='#contact' className='button'>Start a project</a>
+        <Hint />
       </div>
     </section>
   );
@@ -30,9 +67,11 @@ export function Hero() {
 
 export function Layers() {
   return LAYERS.map((l) => (
-    <section key={l.id} id={l.id} className='layer-copy'>
-      <h2>{l.title}</h2>
-      <p>{l.text}</p>
+    <section key={l.id} id={l.id} className='layer'>
+      <div className='layer-copy'>
+        <h2>{l.title}</h2>
+        <p>{l.text}</p>
+      </div>
     </section>
   ));
 }
@@ -41,6 +80,7 @@ export function Work() {
   return (
     <section id='work' aria-labelledby='work-title' data-dark=''>
       <h2 id='work-title' className='sr-only'>My work</h2>
+      <ProjectList />
       {projects.map((p) => (
         <article key={p.id} id={p.id} className={`project ${p.blend ? '' : 'is-long'}`}>
           <div className='project-copy'>

@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CONTACT, GITHUB_URL } from '../data/projects';
+import { live } from '../scene/live';
 
 const WHAT = ['a website', 'an online store', 'business software', 'an app', 'help with my current site'];
 const WHEN = ['as soon as possible', 'within a month', 'in two or three months', 'whenever suits you'];
@@ -8,6 +9,9 @@ function Contact() {
   const [what, setWhat] = useState(WHAT[0]);
   const [who, setWho] = useState('');
   const [when, setWhen] = useState(WHEN[1]);
+
+  // The 3D page carries the visitor's name as they type it
+  useEffect(() => { live.name = who.trim(); }, [who]);
 
   const message = `Hi Ashish, I need ${what} for ${who.trim() || 'my business'}. I’d like it ready ${when}.`;
   const whatsapp = `https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(message)}`;
@@ -30,8 +34,8 @@ function Contact() {
         .
       </p>
       <div className='actions'>
-        <a className='button' href={whatsapp} target='_blank' rel='noreferrer'>Send on WhatsApp</a>
-        <a className='text-link' href={email}>Send by email</a>
+        <a className='button' href={whatsapp} onClick={() => live.cheer()} target='_blank' rel='noreferrer'>Send on WhatsApp</a>
+        <a className='text-link' href={email} onClick={() => live.cheer()}>Send by email</a>
       </div>
       <footer>
         <p>© {new Date().getFullYear()} Ashish Chaubey</p>

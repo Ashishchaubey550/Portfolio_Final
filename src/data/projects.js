@@ -17,10 +17,12 @@ export const CONTACT = {
   whatsapp: '917024306915',
 };
 
+const phone = (id, count) => Array.from({ length: count }, (_, i) => `/phone/${id}-${i}.webp`);
 const frames = (id, count) => Array.from({ length: count }, (_, i) => `/seq/${id}/${String(i).padStart(2, '0')}.webp`);
 
 // "screens" play in order on the 3D screen as the visitor scrolls through the project.
 // "blend" fades from one to the next; recorded frames just follow each other.
+// "phone" is the same site on a phone.
 // "cover" shows when 3D is off. A project without a link is shown without one.
 export const projects = [
   {
@@ -30,6 +32,7 @@ export const projects = [
     tools: 'Next.js, Node.js, PostgreSQL',
     cover: erpDashboard,
     screens: [erpDashboard, erpPurchase, erpStock],
+    phone: phone('erp', 3),
     blend: true,
   },
   {
@@ -39,6 +42,7 @@ export const projects = [
     tools: 'Next.js, GSAP, Three.js',
     cover: mark,
     screens: frames('mark', 56),
+    phone: phone('mark', 3),
     link: `${GITHUB_URL}/mark-construction-v2`,
     linkText: 'View the code',
   },
@@ -49,6 +53,7 @@ export const projects = [
     tools: 'React, Wix',
     cover: roopHome,
     screens: [roopHome, roopDrops, roopLookbook],
+    phone: phone('roop', 3),
     blend: true,
     link: 'https://roop-alpha.vercel.app',
     linkText: 'Visit the store',
@@ -60,6 +65,7 @@ export const projects = [
     tools: 'Next.js, GSAP, WebGL',
     cover: karw,
     screens: frames('karw', 44),
+    phone: phone('karw', 3),
     link: `${GITHUB_URL}/karw-demo`,
     linkText: 'View the code',
   },
@@ -70,6 +76,7 @@ export const projects = [
     tools: 'React, GSAP',
     cover: kripon,
     screens: [kripon],
+    phone: phone('kripon', 2),
     link: 'https://www.kripon.in',
     linkText: 'Visit the site',
   },

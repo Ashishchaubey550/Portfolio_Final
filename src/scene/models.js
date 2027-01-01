@@ -20,24 +20,40 @@ function block(w, h, d, material, x, y, z, radius = 0.03) {
 }
 
 // A screen that is duotone until it faces the visitor, with rounded corners
-function screen(texture) {
-  const mesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(W - 0.06, D - 0.06),
+function screen(texture, w = W - 0.06, h = D - 0.06, radius = 0.06) {
+  return new THREE.Mesh(
+    new THREE.PlaneGeometry(w, h),
     new THREE.ShaderMaterial({
-      uniforms: { map: { value: texture }, colour: { value: 0 }, reveal: { value: 0 }, ink: { value: new THREE.Color().setStyle(COLOURS.blue, THREE.LinearSRGBColorSpace) } },
+      uniforms: {
+        map: { value: texture },
+        size: { value: new THREE.Vector3(w, h, radius) },
+        colour: { value: 0 },
+        reveal: { value: 0 },
+        ink: { value: new THREE.Color().setStyle(COLOURS.blue, THREE.LinearSRGBColorSpace) },
+      },
       vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `varying vec2 v;uniform sampler2D map;uniform float colour,reveal;uniform vec3 ink;
+      fragmentShader: `varying vec2 v;uniform sampler2D map;uniform vec3 size;uniform float colour,reveal;uniform vec3 ink;
 void main(){
-  vec2 size=vec2(${(W - 0.06).toFixed(3)},${(D - 0.06).toFixed(3)});
-  vec2 q=abs(v-.5)*size-size*.5+.06;
-  if(length(max(q,0.))>.06||v.x>reveal)discard;
+  vec2 q=abs(v-.5)*size.xy-size.xy*.5+size.z;
+  if(length(max(q,0.))>size.z||v.x>reveal)discard;
   vec3 c=texture2D(map,v).rgb;
   float l=dot(c,vec3(.299,.587,.114));
   gl_FragColor=vec4(mix(mix(ink,vec3(1.),l),c,colour),1.);
 }`,
     }),
   );
-  return mesh;
+}
+
+export function buildPhone(texture) {
+  const group = new THREE.Group();
+  const body = new THREE.Mesh(new RoundedBoxGeometry(0.66, 1.38, 0.08, 6, 0.039), paint(COLOURS.white, 0.3));
+  body.castShadow = true;
+  const face = screen(texture, 0.6, 1.299, 0.07);
+  face.position.z = 0.042;
+  face.material.uniforms.colour.value = 1;
+  face.material.uniforms.reveal.value = 1;
+  group.add(body, face);
+  return { group };
 }
 
 export function buildPage(front, back) {
@@ -66,6 +82,40 @@ export function buildPage(front, back) {
   sun.castShadow = true;
   pieces.push(sun, block(0.42, 0.3, 0.42, white, 0.5, 0.1, 0.38, 0.06));
   pieces.forEach((p) => { p.userData.y = p.position.y; parts.add(p); });
+  pieces[4].userData.heading = true;
+  pieces[5].userData.heading = true;
+
+  // The visitor's business name takes the place of the heading
+  const sign = document.createElement('canvas');
+  sign.width = 1024;
+  sign.height = 384;
+  const signTexture = new THREE.CanvasTexture(sign);
+  signTexture.colorSpace = THREE.SRGBColorSpace;
+  signTexture.anisotropy = 8;
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(1.36, 0.51), new THREE.MeshBasicMaterial({ map: signTexture, transparent: true }));
+  label.rotation.x = -Math.PI / 2;
+  label.position.set(-0.75, 0.006, -0.22);
+  label.visible = false;
+  parts.add(label);
+  const write = (name) => {
+    label.visible = name !== '';
+    const ctx = sign.getContext('2d');
+    ctx.clearRect(0, 0, 1024, 384);
+    ctx.fillStyle = COLOURS.blue;
+    ctx.textBaseline = 'middle';
+    const words = name.split(/\s+/);
+    // Two lines where that lets the words be bigger
+    const options = [[name]];
+    for (let i = 1; i < words.length; i += 1) options.push([words.slice(0, i).join(' '), words.slice(i).join(' ')]);
+    const best = options.map((lines) => {
+      ctx.font = '650 100px "Archivo Variable", Arial, sans-serif';
+      const widest = Math.max(...lines.map((l) => ctx.measureText(l).width), 1);
+      return { lines, px: Math.min(190, (1000 / widest) * 100, 350 / lines.length) };
+    }).sort((a, b) => b.px - a.px)[0];
+    ctx.font = `650 ${best.px}px "Archivo Variable", Arial, sans-serif`;
+    best.lines.forEach((l, i) => ctx.fillText(l, 6, 192 + (i - (best.lines.length - 1) / 2) * best.px));
+    signTexture.needsUpdate = true;
+  };
   layer.add(parts);
 
   const top = screen(front);
@@ -75,7 +125,7 @@ export function buildPage(front, back) {
   bottom.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, -1, 0)));
   bottom.position.y = -H / 2 - 0.004;
   layer.add(top, bottom);
-  return { layer, parts, pieces, button: pieces[8], sun, screens: [top.material, bottom.material] };
+  return { layer, body, parts, pieces, write, button: pieces[8], sun, screens: [top.material, bottom.material], dispose: () => signTexture.dispose() };
 }
 
 export function buildServer() {
@@ -96,7 +146,7 @@ export function buildServer() {
     }
     layer.add(block(1.5, 0.012, 0.03, paint(COLOURS.white), -0.42, H / 2 + 0.16, -0.66 + row * 0.44, 0.005));
   }
-  return { layer, lights };
+  return { layer, body, lights };
 }
 
 export function buildDatabase() {
@@ -112,18 +162,37 @@ export function buildDatabase() {
   pegs.castShadow = true;
   pegs.receiveShadow = true;
   layer.add(pegs);
+  const total = cols * rows;
+  const white = new THREE.Color(COLOURS.white);
+  const saved = new THREE.Color(COLOURS.coral);
+  const savedAt = new Array(total).fill(-1);
+  const place = (i) => ({ x: ((i % cols) / (cols - 1) - 0.5) * 2.75, z: (Math.floor(i / cols) / (rows - 1) - 0.5) * 1.6 });
+  for (let i = 0; i < total; i += 1) pegs.setColorAt(i, white);
+
+  // Each peg is one record. New orders turn theirs coral and it stays that way.
+  const free = () => {
+    const open = savedAt.map((t, i) => (t < 0 ? i : -1)).filter((i) => i >= 0);
+    return open.length ? open[Math.floor(Math.random() * open.length)] : Math.floor(Math.random() * total);
+  };
+  const save = (i, time) => {
+    savedAt[i] = time;
+    pegs.setColorAt(i, saved);
+    pegs.instanceColor.needsUpdate = true;
+  };
+
   const matrix = new THREE.Matrix4();
-  // Each peg is one saved record; a wave runs through them
-  const wave = (time) => {
-    for (let i = 0; i < cols * rows; i += 1) {
-      const x = ((i % cols) / (cols - 1) - 0.5) * 2.75;
-      const z = (Math.floor(i / cols) / (rows - 1) - 0.5) * 1.6;
-      const h = 0.11 + 0.1 * (1 + Math.sin(x * 2.1 + z * 1.6 - time * 1.7));
+  // "tall" raises the wave while the database has the stage
+  const wave = (time, tall = 0) => {
+    for (let i = 0; i < total; i += 1) {
+      const { x, z } = place(i);
+      const since = savedAt[i] < 0 ? 9 : time - savedAt[i];
+      const jump = since < 1.4 ? Math.sin(Math.min(1, since * 3) * Math.PI * 0.5) * Math.exp(-since * 2.2) * 0.5 : 0;
+      const h = 0.11 + (0.1 + tall * 0.08) * (1 + Math.sin(x * 2.1 + z * 1.6 - time * 1.7)) + jump + (savedAt[i] < 0 ? 0 : 0.07);
       matrix.makeScale(1, h, 1).setPosition(x, H / 2 + h / 2, z);
       pegs.setMatrixAt(i, matrix);
     }
     pegs.instanceMatrix.needsUpdate = true;
   };
   wave(0);
-  return { layer, wave };
+  return { layer, body, wave, place, free, save };
 }
